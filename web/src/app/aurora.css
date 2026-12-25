@@ -643,19 +643,25 @@ input[type="file"]::file-selector-button { margin-right:12px; padding:7px 14px; 
 /* The scroll fade follows a whole section, so a long list would dim while it is still on screen */
 .closet-workspace > section { animation:none; }
 
-/* Item cards: one line per name, so the buttons of a row line up. A long one slides on hover, focus or tap */
+/* Item cards: one line per name, so the buttons of a row line up. A long one runs round on hover, focus or tap */
 .closet-card-text { flex:1; min-width:0; }
-.running-text { container-type:inline-size; overflow:hidden; }
+.running-text { overflow:hidden; }
 .running-text > span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+/* data-long: running-text.tsx found that the text does not fit. The copy follows the text, so the loop has no end or jump */
 @media (prefers-reduced-motion:no-preference) {
-  .closet-card:is(:hover,:focus-within) .running-text > span { width:max-content; overflow:visible; animation:stylese-run-text 5s ease-in-out .15s infinite; }
-  .running-text[data-tapped] > span { width:max-content; overflow:visible; animation:stylese-run-text 5s ease-in-out .15s; }
+  :is(.closet-card:focus-within .running-text,.running-text[data-tapped])[data-long] > span { width:max-content; overflow:visible; animation:stylese-run-text var(--run-time) linear .3s infinite; }
+  :is(.closet-card:focus-within .running-text,.running-text[data-tapped])[data-long] > span::after { content:attr(data-text); content:attr(data-text) / ""; margin-left:var(--run-gap); }
+}
+/* Only with a mouse: a touch screen keeps :hover after a tap, so a second tap could not stop the text */
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .closet-card:hover .running-text[data-long] > span { width:max-content; overflow:visible; animation:stylese-run-text var(--run-time) linear .3s infinite; }
+  .closet-card:hover .running-text[data-long] > span::after { content:attr(data-text); content:attr(data-text) / ""; margin-left:var(--run-gap); }
 }
 @media (prefers-reduced-motion:reduce) {
   .closet-card:is(:hover,:focus-within) .running-text > span, .running-text[data-tapped] > span { overflow:visible; white-space:normal; overflow-wrap:anywhere; }
 }
-/* A line that fits does not move: 100cqw is the space it has, 100% its own length */
-@keyframes stylese-run-text { 0%,8% { transform:none; } 48%,68% { transform:translateX(min(0px,100cqw - 100%)); } 100% { transform:none; } }
+/* One round is one text and one gap: half of (text + gap + text), plus half a gap */
+@keyframes stylese-run-text { to { transform:translateX(calc(-50% - var(--run-gap) / 2)); } }
 /* On a narrow card the name gets the full width and Edit and Remove go below it */
 .closet-card { container:item-card / inline-size; }
 @container item-card (max-width:240px) {
