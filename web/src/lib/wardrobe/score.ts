@@ -1,0 +1,101 @@
+// Based on "Every outfit you own", Copyright (c) 2026 Javier Recio, MIT. See THIRD_PARTY_NOTICES.md.
+import type { ToneReader } from "./color";
+import { LOCAL_WEIGHTS, WEIGHTS, type LocalRules } from "./tuning";
+import type { Piece, Weather } from "./types";
+
+export type ScoreContext = {
+  formality: number;
+  warmth: number;
+  weather: Weather;
+  worn: Record<string, number>;
+  tone: ToneReader;
+  rules: LocalRules;
+};
+
+/** Total warmth, halved. A dress counts twice because it covers both halves of the body. */
+export function outfitWarmth(clothes: Piece[]): number {
+  let sum = 0;
+  for (const piece of clothes) sum += piece.warmth;
+  return (sum + (clothes[0].category === "dress" ? clothes[0].warmth : 0)) / 2;
+}
+
+/** Score the clothes without shoes: `[top, bottom, ...layers]` or `[dress, ...layers]`. Higher is better. */
+export function scoreClothes(clothes: Piece[], context: ScoreContext): number {
+  const { formality: target, warmth: warmthTarget, worn, tone } = context;
+  let sum = 0, highest = -Infinity, lowest = Infinity, sportTop = false, sportBottom = false;
+  for (const piece of clothes) {
+    sum += piece.formality;
+    highest = Math.max(highest, piece.formality);
+    lowest = Math.min(lowest, piece.formality);
+    if (piece.formality === 1) {
+      if (piece.category === "top" && !piece.hooded) sportTop = true;
+      if (piece.category === "bottom") sportBottom = true;
+    }
+  }
+  const gap = sum / clothes.length - target;
+  const warmth = outfitWarmth(clothes);
+  const slack = warmthTarget >= 2 ? WEIGHTS.warmthSlack.cool : WEIGHTS.warmthSlack.other;
+  const warmthMatters = warmthTarget >= 4 && warmth > warmthTarget ? 0 : 1;
+
+  let score = -(gap > 0 ? gap * WEIGHTS.tooDressy : -gap * WEIGHTS.tooPlain)
+    - Math.max(0, highest - lowest - 1) * WEIGHTS.formalitySpread
+    - (sportTop && !sportBottom && target > 1 ? WEIGHTS.sportTopWithoutSportBottom : 0)
+    - Math.max(0, Math.abs(warmth - warmthTarget) - slack) * WEIGHTS.warmthMiss * warmthMatters;
+
+  if (clothes[0].category === "dress") {
+    let repeats = 0;
+    for (const piece of clothes) repeats += (worn[piece.id] || 0) * WEIGHTS.worn;
+    return score + WEIGHTS.dress - repeats;
+  }
+
+  const top = tone(clothes[0]), bottom = tone(clothes[1]);
+  const { lightness, hue } = WEIGHTS;
+  const contrast = Math.abs(top.lightness - bottom.lightness);
+  score += contrast < lightness.closeBelow ? lightness.close : contrast > lightness.apartAbove ? lightness.apart : lightness.between;
+  if (top.saturation > hue.colourfulAbove && bottom.saturation > hue.colourfulAbove) {
+    const turn = Math.abs(top.hue - bottom.hue), distance = Math.min(turn, 360 - turn);
+    score += distance < hue.nearBelow ? hue.near : distance > hue.oppositeAbove ? hue.opposite : hue.clash;
+  }
+  for (const piece of clothes) {
+    score -= (worn[piece.id] || 0) * WEIGHTS.worn;
+    if (warmthTarget <= 1 && piece.warmth > 1) score -= piece.warmth > 2 ? WEIGHTS.hotWarmPiece.warm : WEIGHTS.hotWarmPiece.medium;
+    if (piece.hooded && target >= 3) score -= WEIGHTS.hoodWhenDressy;
+    if (target === 1 && piece.formality > 1) score -= piece.category === "bottom" ? WEIGHTS.notSporty.bottom : WEIGHTS.notSporty.other;
+    if (piece.category === "bottom" && piece.short) score += warmthTarget >= 2 ? WEIGHTS.shorts.cool : warmthTarget <= 1 && target <= 2 ? WEIGHTS.shorts.hotCasual : WEIGHTS.shorts.other;
+  }
+  return score;
+}
+
+/** Extra points off for `[layer, over]` on top of `base`. Subtract it from the score. */
+export function layerPenalty(base: Piece, layer: Piece | undefined, over: Piece | undefined, context: ScoreContext): number[] {
+  if (!layer) return [];
+  const { weather, tone } = context;
+  const tooThin = weather === "cold" ? base.warmth - layer.warmth > 1 : base.warmth > layer.warmth;
+  const parts = [
+    weather === "hot" ? WEIGHTS.layer.hot : weather === "mild" ? WEIGHTS.layer.mild : WEIGHTS.layer.other,
+    layer.category === "top" && layer.open && layer.formality > 2 && base.open ? WEIGHTS.twoOpenShirts : 0,
+    tooThin ? WEIGHTS.thinLayerOverWarmTop : 0,
+  ];
+  if (over) {
+    const second = WEIGHTS.secondLayer;
+    const alike = Math.abs(tone(layer).lightness - tone(over).lightness) < second.sameLightnessBelow;
+    parts.push(-(second.base + (alike ? second.sameLightness : second.otherLightness) - (layer.warmth - over.warmth > 1 ? WEIGHTS.thinLayerOverWarmTop : 0)));
+  }
+  return parts;
+}
+
+/** Stylese rules for heat and rain. Zero when the rule is off or the weather is different. */
+export function localPenalty(clothes: Piece[], shoes: Piece | null, context: ScoreContext): number {
+  const { weather, rules, tone } = context;
+  let penalty = 0;
+  if (weather === "hot" && rules.hot) {
+    penalty += (clothes.length - (clothes[0].category === "dress" ? 1 : 2)) * LOCAL_WEIGHTS.hotLayer;
+    for (const piece of clothes) penalty += (piece.warmth - 1) * LOCAL_WEIGHTS.hotWarmthStep;
+  }
+  if (weather === "rainy" && rules.rainy) {
+    if (shoes?.rainShy) penalty += LOCAL_WEIGHTS.rainShyShoes;
+    const light = LOCAL_WEIGHTS.lightLongBottom;
+    if (clothes.some((piece) => piece.category === "bottom" && !piece.short && tone(piece).lightness > light.lightnessAbove)) penalty += light.penalty;
+  }
+  return penalty;
+}

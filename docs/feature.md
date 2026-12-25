@@ -206,3 +206,67 @@ Two families, six item banks:
 Scorers: `score_occasion_formality`, `score_body_shape_advice`, `score_season_advice`, `score_coherence_judgment` (+`detect_verdict`), `score_ask_back`, `score_tool_call_derivation`. `evaluate_fashion_dataset()` mirrors `stylist.benchmark.evaluate_dataset` (same `generate_fn` adapter contract) and aggregates per-task `mean_score` + overall.
 
 `tests/test_stylist_fashion_eval.py` — 34 tests, 98% coverage. Sprint 9 — stylist core-capability benchmark (branch `feat/benchmark`). Commit: pending
+
+---
+
+## web-personal-fit — Gender, Body Shape, Product Photos and Catalog-Only Chat
+
+Recommendations now respect gender: `QuizAnswers.gender` / `RecommendRequest.gender` filter seeds and every added item (`men`/`women` also allow `unisex`; no choice means everything except `kid`). `body_shape` is applied in `retrieval.py`. `assemble_record.py` writes a deterministic Vietnamese explanation.
+
+`src/outfitmatch/server/routes/images.py` serves catalog photos at `GET /api/images/{item_id}`; the results and chat pages show them through `product-image.tsx`. When no LLM is configured but the graph is loaded, the stylist runs in `catalog_only` mode instead of returning 503.
+
+Tests: `tests/test_personal_fit_and_images.py`. Verified with a synthetic catalog only; re-check with the real catalog. Commit: pending
+
+---
+
+## web-closet-indexeddb — IndexedDB Closet, Item Editing and Search
+
+`web/src/lib/closet-db.ts` stores closet items, folders and photos in IndexedDB (`stylese-closet`), with photos kept apart from item data. `web/src/lib/closet.ts` keeps the React hooks and syncs open tabs. On first load the old `stylese-closet-v1` / `stylese-closet-folders-v1` localStorage data is copied over in one transaction; the old copy stays as a backup, minus items the user deletes later.
+
+The closet page can edit an item (name, folder, type, color, photo) and search by name, color, type or folder, with or without Vietnamese accents.
+
+Tests: `web/src/lib/closet.test.ts`, run with `npm test` in `web/` (Vitest, not in CI yet). Commit: pending
+
+---
+
+## web-closet-photos-backup — Photo Shrinking and Closet Backup
+
+`web/src/lib/image.ts` shrinks each added photo to 1200 px on its longest side and re-encodes it (WebP, or JPEG where WebP cannot be written), which also drops EXIF data such as location. The 1 MB limit is gone; source files may be up to 40 MB.
+
+`web/src/app/closet/backup.tsx` exports the closet with its photos to one JSON file and imports it again. Importing only adds missing items: current items are never changed or removed, folders with the same name are merged, and a failed import adds nothing.
+
+Tests: `web/src/lib/closet.test.ts`. Commit: pending
+
+---
+
+## web-closet-outfits — Outfits From the User's Own Closet
+
+`/closet/outfits` combines the closet into outfits for an occasion, weather and layer choice, optionally built around chosen items. Results come in three tiers, relative to the best outfit in that closet. Everything runs in the browser; no closet data is sent anywhere.
+
+- `web/src/lib/wardrobe/` holds the matcher, ported from "Every outfit you own" by Javier Recio (MIT, see `THIRD_PARTY_NOTICES.md`). With the Vietnam rules off it reproduces the original on 279 recorded cases; `node scripts/matcher-golden.mjs` in `web/` rebuilds that fixture.
+- `tuning.ts` holds every weight. The occasion targets and Vietnam rules (heat, rain, formality gap) are estimates and have not been checked against rated outfits.
+- `attributes.ts` guesses color, formality, warmth and accessory type from Vietnamese or English item names. The item form can override each guess and mark an item as in the wash; the backup file keeps these fields.
+- `edit.ts` and `look-editor.tsx` change an outfit piece by piece. Every item of the right type is offered, those that suit the rest first; the user's choice is never rejected. Shuffle goes through the other outfits that contain the pieces marked as kept, best first.
+- Saved outfits and the wear log (one outfit per local day) are the `looks` and `wears` stores of the closet database and are part of the backup file. An outfit is identified by its clothes, not its shoes or accessories. Items deleted later are reported on the card.
+- Each outfit is drawn as one layered picture. `flat-lay.ts` places the pieces exactly where the original does (checked on 1,500 random outfits); `look-board.tsx` draws them. Items without a photo use a drawing in their color. When a clothing photo still has its background, that outfit is shown side by side instead, because the photo would hide the clothes under it. The shape of a photo is stored as `aspectRatio`.
+- Many photos at once (`photo-uploader.tsx`): pick them or drop them anywhere on the closet page. Each is shrunk and cut out one at a time, with the pixel work in `cutout.worker.ts`. `photo-details.ts` guesses the name, category and color from the file name, the shape and the average color. Nothing is stored until the user has checked the list and saved it.
+- Rating page (`/closet/rate`): shows up to 100 outfits one at a time, to answer "wear" or "not wear". `rating.ts` picks them evenly over occasions, weather and the three tiers; the same closet gives everyone the same list, and the matcher's score stays hidden. Answers are kept per person in the `ratings` store with a copy of each piece as the matcher saw it, go along in closet backups, and export as JSON (for tuning) or CSV. Weights in `tuning.ts` are unchanged.
+- Deleting an item needs no confirmation: `undo-remove.tsx` offers Undo until the page is left, for several deletes in a row. `restoreItem` puts back the same item, photos and position.
+- The item form reads a color from the photo when neither the name nor the color field gives one. A fabric such as "jean" only hints at a color, so the photo wins over it (`namesColor`).
+- Hidden outfits (`hidden` store, database version 3) are left out of suggestions on both pages, with undo right after hiding and a Hidden view to bring them back. Hiding does not remove a saved copy.
+- Items worn in the last seven days, not counting today, rank lower (`wear.ts`).
+- Home shows "What to wear today" (`components/today-look.tsx`): the outfit marked for today, or a suggestion for the chosen occasion and weather. It replaced the empty news block.
+
+Tests: `web/src/lib/closet.test.ts`, `web/src/lib/wardrobe/*.test.ts`, including a check that occasions and formalities equal `vocab.py`. Commit: pending
+
+---
+
+## web-closet-cutout — Background Removal for Closet Photos
+
+Adding a photo removes its background in the browser; nothing is uploaded and no model is downloaded. The item form previews the result, and a checkbox switches back to the photo. Photos already in the closet can be cut out by editing the item.
+
+- `web/src/lib/cutout.ts` is ported from "Every outfit you own" by Javier Recio and gives the same pixels as the original function on the test pictures. It spreads inwards from the border by color, so it needs a plain ground in another color. On a busy or unevenly lit ground it changes nothing and the photo is used. Deep shadows and ground enclosed by the item (inside a bag handle) stay.
+- `removeBackground` in `web/src/lib/image.ts` also trims the empty space around the item.
+- The full photo is kept as `originalImageId` next to the cutout and is part of the backup file. This about doubles the storage a photo takes.
+
+Checked in the browser with drawn test photos only, not yet with real phone photos. Tests: `web/src/lib/cutout.test.ts`, `web/src/lib/closet.test.ts`. Commit: pending

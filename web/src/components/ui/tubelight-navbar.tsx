@@ -11,7 +11,7 @@ type NavBarProps = { items: NavItem[]; label: string; className?: string };
 
 export function NavBar({ items, label, className = "" }: NavBarProps) {
   const pathname = usePathname();
-  const activePath = pathname === "/quiz" ? "/profile" : pathname;
+  const activePath = pathname === "/quiz" ? "/profile" : pathname.startsWith("/closet/") ? "/closet" : pathname;
   const reducedMotion = useReducedMotion();
   const navRef = useRef<HTMLElement>(null);
   const positioned = useRef(false);

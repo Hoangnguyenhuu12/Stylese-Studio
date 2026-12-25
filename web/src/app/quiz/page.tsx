@@ -12,6 +12,7 @@ type Question = {
   type: string;
   options?: { id: string; label_vi: string }[];
   max?: number;
+  gender_options?: { id: string; label_vi: string }[];
 };
 
 export default function QuizPage() {
@@ -124,6 +125,9 @@ export default function QuizPage() {
                     })}
                   </div>}
                   {q.type === "text_multi" && <input aria-label={t(q.label_vi)} className="form-input" value={colorInput} placeholder={t("Ví dụ: đen, trắng, xanh")} onChange={(event) => { const raw = event.target.value; setColorInput(raw); const colors = raw.split(",").map((v) => v.trim()).filter(Boolean); setAnswers((prev) => ({ ...prev, favorite_colors: colors })); }} />}
+                  {q.gender_options && <div className="choice-list" role="radiogroup" aria-label={t("Đồ nam hay nữ")}>
+                    {[...q.gender_options, { id: "", label_vi: "Không giới hạn" }].map((opt) => <label key={opt.id} className={`choice radio-choice ${(answers.gender ?? "") === opt.id ? "choice-selected" : ""}`}><input type="radio" name="gender" value={opt.id} checked={(answers.gender ?? "") === opt.id} onChange={() => setAnswers((prev) => { const next = { ...prev }; if (opt.id) next.gender = opt.id; else delete next.gender; return next; })} />{t(opt.label_vi)}</label>)}
+                  </div>}
                   {q.type === "number_pair" && <div className="measurements">
                     {([["height_cm", "Chiều cao", "cm", 80, 250], ["weight_kg", "Cân nặng", "kg", 20, 300]] as const).map(([key, label, unit, min, max]) => <label key={key}>{t(label)}<span className="input-with-unit"><input className="form-input" type="number" min={min} max={max} value={typeof answers[key] === "number" ? answers[key] : ""} placeholder="—" onChange={(event) => { const value = event.target.value; setAnswers((prev) => { const next = { ...prev }; if (value) next[key] = Number(value); else delete next[key]; return next; }); }} /><span>{unit}</span></span></label>)}
                   </div>}

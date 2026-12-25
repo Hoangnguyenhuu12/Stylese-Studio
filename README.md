@@ -189,6 +189,12 @@ These figures describe the recorded project snapshot; verify results against you
 | Đình Lộc | Model and stylist (layer 2) |
 | Hữu Hoàng | Retrieval, quiz, UI, and API (layers 3–4) |
 
+## Credits
+
+Based on "Every outfit you own" by Javier Recio, Systemized Flow ([systemizedflow.com](https://systemizedflow.com))
+
+This covers the closet outfit matcher, its garment drawings, the layered outfit pictures and the photo background removal. The original source is kept in `third_party/` for reference. See [third-party notices](THIRD_PARTY_NOTICES.md) for the source and license.
+
 ## License
 
 This project is licensed under the [MIT License](LICENSE).

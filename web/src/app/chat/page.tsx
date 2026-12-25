@@ -5,6 +5,7 @@ import { API_URL } from "@/lib/api";
 import { useCloset } from "@/lib/closet";
 import { usePreferences } from "../components/preferences";
 import { translate } from "../components/translations";
+import { ProductImage } from "../components/product-image";
 
 type OutfitCard = {
   outfit_id: string;
@@ -318,12 +319,12 @@ export default function ChatPage() {
     return (
       <div
         key={card.outfit_id}
-        className="border border-border bg-surface rounded-lg p-4 mt-3"
+        className="bg-brand-soft rounded-2xl p-4 mt-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-bold text-lg text-ink">{card.outfit_id}</p>
           {typeof card.compatibility_score === "number" && card.compatibility_score > 0 && (
-            <span className="text-xs px-2 py-0.5 rounded-full bg-brand-soft text-ink font-semibold">
+            <span className="text-xs px-2 py-0.5 rounded-full bg-surface text-ink font-semibold">
               {Math.round(card.compatibility_score * 100)}% {language === "vi" ? "ăn ý" : "match"}
             </span>
           )}
@@ -337,12 +338,12 @@ export default function ChatPage() {
         {(card.style?.length || card.color_palette?.length) ? (
           <div className="flex flex-wrap gap-1.5 mt-2">
             {card.style?.slice(0, 3).map((s) => (
-              <span key={s} className="text-[11px] px-2 py-0.5 rounded-full border border-border text-muted">
+              <span key={s} className="text-[11px] px-2 py-0.5 rounded-full bg-surface text-muted">
                 {s}
               </span>
             ))}
             {card.color_palette?.slice(0, 3).map((c) => (
-              <span key={c} className="text-[11px] px-2 py-0.5 rounded-full bg-brand-soft text-ink">
+              <span key={c} className="text-[11px] px-2 py-0.5 rounded-full bg-surface text-ink">
                 {c}
               </span>
             ))}
@@ -363,14 +364,9 @@ export default function ChatPage() {
               href={item.product_url || "#"}
               target="_blank"
               rel="noreferrer"
-              className="text-xs border border-border rounded-md p-2 hover:bg-brand-soft transition-colors"
+              className="text-xs bg-surface rounded-xl p-2 hover:opacity-80 transition-opacity"
             >
-              <div
-                className="h-10 w-full rounded bg-brand-soft mb-1 flex items-center justify-center text-brand font-bold"
-                aria-hidden="true"
-              >
-                {item.category.slice(0, 2).toUpperCase()}
-              </div>
+              <ProductImage itemId={item.item_id} category={item.category} title={item.title_vi} className="h-28 w-full rounded mb-1" />
               <p className="font-medium capitalize text-ink truncate">
                 {item.category}
               </p>
@@ -470,10 +466,10 @@ export default function ChatPage() {
           return (
             <div
               key={i}
-              className={`chat-message rounded-lg p-4 ${
+              className={`chat-message rounded-2xl p-4 ${
                 msg.role === "user"
                   ? "bg-brand-soft ml-8 sm:ml-16"
-                  : "bg-surface border border-border mr-4 sm:mr-16"
+                  : "chat-reply bg-surface mr-4 sm:mr-16"
               }`}
             >
               <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -517,7 +513,7 @@ export default function ChatPage() {
 
         {isStreaming && (
           <div
-            className="chat-message bg-surface border border-border mr-4 sm:mr-16 rounded-lg p-4"
+            className="chat-message chat-reply bg-surface mr-4 sm:mr-16 rounded-2xl p-4"
             aria-live="polite"
           >
             <p className="text-sm font-semibold mb-1.5 text-ink">Stylese AI</p>

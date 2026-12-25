@@ -5,6 +5,7 @@ import Link from "next/link";
 import { API_URL } from "@/lib/api";
 import { usePreferences } from "../components/preferences";
 import { translate } from "../components/translations";
+import { ProductImage } from "../components/product-image";
 
 type Outfit = {
   outfit_id: string;
@@ -23,7 +24,7 @@ type Outfit = {
 
 function SkeletonCard() {
   return (
-    <div className="border border-border bg-surface rounded-lg p-4 shadow-sm animate-pulse">
+    <div className="bg-surface rounded-2xl p-4 shadow-sm animate-pulse">
       <div className="h-5 w-24 bg-brand-soft rounded mb-3" />
       <div className="h-3 w-full bg-brand-soft rounded mb-2" />
       <div className="h-3 w-2/3 bg-brand-soft rounded mb-3" />
@@ -40,7 +41,7 @@ export default function ResultsPage() {
   const t = (text: string) => translate(language, text);
   const [outfits, setOutfits] = useState<Outfit[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<"" | "failed" | "no-data">("");
   const [sizes, setSizes] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -62,17 +63,17 @@ export default function ResultsPage() {
         weight_kg: answers.weight_kg || null,
       }),
     })
-      .then((r) => { if (!r.ok) throw new Error("Recommendations unavailable"); return r.json(); })
+      .then((r) => { if (!r.ok) throw new Error(r.status === 503 ? "no-data" : "failed"); return r.json(); })
       .then((data) => {
         setOutfits(data.outfits || []);
         setSizes(data.suggested_sizes || {});
         setLoading(false);
       })
-      .catch(() => {
-        setError(true);
+      .catch((err) => {
+        setError(err instanceof Error && err.message === "no-data" ? "no-data" : "failed");
         setLoading(false);
       });
-    }).catch(() => { setError(true); setLoading(false); });
+    }).catch(() => { setError("failed"); setLoading(false); });
   }, []);
 
   if (loading) {
@@ -97,10 +98,10 @@ export default function ResultsPage() {
       {error ? (
         <div
           role="alert"
-          className="rounded-lg border border-border bg-brand-soft p-4 text-ink"
+          className="rounded-2xl bg-brand-soft p-4 text-ink"
         >
           <p className="font-medium mb-2">
-            {t("Mình chưa tải được gợi ý. Bạn thử lại sau nhé.")}
+            {t(error === "no-data" ? "Kho sản phẩm chưa được kết nối nên mình chưa thể gợi ý. Lựa chọn của bạn vẫn được lưu." : "Mình chưa tải được gợi ý. Bạn thử lại sau nhé.")}
           </p>
           <Link
             href="/quiz"
@@ -110,7 +111,7 @@ export default function ResultsPage() {
           </Link>
         </div>
       ) : outfits.length === 0 ? (
-        <div className="rounded-lg border border-border bg-surface p-6 text-center">
+        <div className="rounded-2xl bg-surface p-6 text-center">
           <p className="text-muted mb-3">
             {t("Chưa có gợi ý nào. Bạn làm quiz để mình hiểu gu hơn nhé.")}
           </p>
@@ -126,7 +127,7 @@ export default function ResultsPage() {
           {outfits.map((outfit) => (
             <div
               key={outfit.outfit_id}
-              className="border border-border bg-surface rounded-lg p-4 shadow-sm"
+              className="bg-surface rounded-2xl p-4 shadow-sm"
             >
               <p className="font-bold text-lg mb-2 text-ink">
                 {outfit.outfit_id}
@@ -141,14 +142,9 @@ export default function ResultsPage() {
                 {outfit.items.map((item) => (
                   <div
                     key={item.item_id}
-                    className="flex gap-3 items-start border-t border-border pt-2"
+                    className="flex gap-3 items-start pt-2"
                   >
-                    <div
-                      className="h-12 w-12 shrink-0 rounded-md bg-brand-soft flex items-center justify-center text-brand font-bold text-sm"
-                      aria-hidden="true"
-                    >
-                      {item.category.slice(0, 2).toUpperCase()}
-                    </div>
+                    <ProductImage itemId={item.item_id} category={item.category} title={item.title_vi} className="h-16 w-16 shrink-0 rounded-md text-sm" />
                     <div className="min-w-0">
                       <a
                         href={item.product_url || "#"}

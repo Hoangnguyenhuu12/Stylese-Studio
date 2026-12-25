@@ -142,6 +142,7 @@ RecommendRequest / search_outfits filters
   → qdrant_filter_seed_ids() for top/dress seeds, or direct graph scan fallback
   → assemble_outfits() builds clique-valid candidate outfits
   → to_outfit_record() derives occasion/style/body/season/color/price fields
+  → gender filter on every item (request, else quiz; none = everything except kid)
   → post-filter style, body_shape, price_max, exclude_colors
   → rerank_by_preference() if quiz answers are present
   → suggest_sizes_for_outfit() if height/weight + item sizes are available
@@ -160,8 +161,15 @@ User text/image
   → Vietnamese explanation + UI/API response
 ```
 
-The final Qwen explanation generation is **not implemented yet**; `pipeline.py` currently keeps
-`explanation_vi` empty or deterministic/testable.
+Each `OutfitRecord` carries a deterministic Vietnamese explanation built from item titles, occasions
+and colors (`assemble_record.py`). The final Qwen explanation in `pipeline.py` is **not implemented yet**.
+
+### 4.4 Web/API behaviour
+
+- `GET /api/images/{item_id}` serves the local catalog photo; the web shows a placeholder on 404.
+- `/api/recommend` returns 503 when the catalog or graph is missing.
+- With a graph but no local or remote LLM, the stylist runs in `catalog_only` mode: preset requests
+  still return catalog outfits, and free-form chat says that no language model is connected.
 
 ---
 
@@ -234,7 +242,8 @@ Derivation rules in `assemble_record.py`:
    - `dress` (+ optional shoes/outerwear/bag/accessory)
    - `top + bottom` (+ optional shoes/outerwear/bag/accessory)
 6. `assemble_record.py` derives outfit-level metadata.
-7. Post-filters apply style/body/price/color constraints.
+7. Post-filters apply style/price/color constraints. Body shape drops outfits tagged for other
+   shapes, puts matches first and keeps untagged outfits after them.
 8. Results are sorted/deduplicated by score.
 
 Important nuance: shoes are **preferred but not a hard validity requirement** because catalog shoe
