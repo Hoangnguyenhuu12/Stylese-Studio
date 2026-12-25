@@ -98,6 +98,8 @@ describe("toPiece", () => {
   it("notices details that matter for matching", () => {
     expect(toPiece(item("Quần short kaki", "bottom"))).toMatchObject({ short: true, takesBelt: true });
     expect(toPiece(item("Chân váy jean", "bottom"))).toMatchObject({ short: false, takesBelt: false });
+    for (const name of ["Quần ngắn đen", "Quan ngan the thao den", "Quần cộc"]) expect(toPiece(item(name, "bottom")).short).toBe(true);
+    expect(toPiece(item("Quan dai ni xam", "bottom")).short).toBe(false);
     expect(toPiece(item("Short sleeve shirt", "top")).short).toBe(false);
     expect(toPiece(item("Áo khoác có mũ", "outerwear")).hooded).toBe(true);
     expect(toPiece(item("Giày vải Converse", "shoes")).rainShy).toBe(true);

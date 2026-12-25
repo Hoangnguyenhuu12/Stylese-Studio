@@ -151,7 +151,7 @@ const RULES: Record<ClosetCategory, Rule[]> = {
   ],
   bottom: [
     [SPORT + "|legging|leggings", "athletic", "light"],
-    ["short|shorts|đùi|soóc|sooc|lửng|ngố", "casual", "light"],
+    ["short|shorts|quần ngắn|quần cộc|đùi|soóc|sooc|lửng|ngố", "casual", "light"],
     ["jogger|joggers|nỉ|sweatpants", "casual", "medium"],
     ["quần tây|quần âu|tây|slacks|dress pants|suit", "formal", "light"],
     [JEANS, "casual", "medium"],
@@ -250,7 +250,7 @@ export function toPiece(item: ClosetItem): Piece {
     warmth: WARMTHS.indexOf(item.warmth ?? guess.warmth) + 1,
     formality: FORMALITIES.indexOf(item.formality ?? guess.formality) + 1,
     open: category === "top" && (item.wearableOpen ?? guess.wearableOpen),
-    short: bottom && has(name, "short|shorts|đùi|soóc|sooc|lửng|ngố|váy ngắn|mini|miniskirt"),
+    short: bottom && has(name, "short|shorts|quần ngắn|quần cộc|đùi|soóc|sooc|lửng|ngố|váy ngắn|mini|miniskirt"),
     hooded: (category === "top" || category === "outerwear") && has(name, "hoodie|hoodies|hood|hooded|có mũ|có nón|liền mũ"),
     takesBelt: bottom && has(name, JEANS + "|" + CHINOS) && !has(name, "váy|skirt"),
     rainShy: category === "shoes" && !has(name, "nhựa|cao su|rubber|chống nước|waterproof") && has(name, "vải|canvas|converse|vans|da lộn|suede|nubuck|nhung|espadrille|sandal|sandals|xăng đan"),
