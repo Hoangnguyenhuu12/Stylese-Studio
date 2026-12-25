@@ -7,6 +7,7 @@ import { ClosetBackup } from "./backup";
 import { ClosetImage } from "./closet-image";
 import { ClosetTabs } from "./closet-tabs";
 import { ItemForm } from "./item-form";
+import { MoveTo } from "./move-to";
 import { PhotoUploader } from "./photo-uploader";
 import { UndoRemove } from "./undo-remove";
 
@@ -56,6 +57,13 @@ export default function ClosetPage() {
   function move(item: ClosetItem, destination: string) {
     void attempt(() => updateItem(item.id, { folderId: destination || undefined }), vi ? "Không thể chuyển món đồ." : "Could not move the item.");
   }
+  /** A name that is already taken moves the item to that folder. */
+  function moveToNew(item: ClosetItem, name: string) {
+    return attempt(async () => {
+      const same = folders.find(folder => folder.name.toLocaleLowerCase() === name.toLocaleLowerCase());
+      await updateItem(item.id, { folderId: (same ?? await addFolder(name)).id });
+    }, vi ? "Không thể chuyển món đồ." : "Could not move the item.");
+  }
   async function remove(item: ClosetItem) {
     await attempt(async () => {
       const gone = await removeItem(item.id);
@@ -104,7 +112,7 @@ export default function ClosetPage() {
           <button type="button" className="remove-item" onClick={() => remove(item)} aria-label={`${vi ? "Xóa" : "Remove"} ${item.name}`}>{vi ? "Xóa" : "Remove"}</button>
         </div>
       </div>
-      <label className="move-item">{vi ? "Chuyển đến" : "Move to"}<select className="form-input" value={knownIds.has(item.folderId || "") ? item.folderId : ""} onChange={e => move(item, e.target.value)} aria-label={`${vi ? "Chuyển" : "Move"} ${item.name}`}><option value="">{vi ? "Chưa phân loại" : "Unsorted"}</option>{folders.map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label>
+      <MoveTo item={item} folders={folders} language={language} onMove={move} onMoveToNew={moveToNew} />
     </article>)}</div>;
   }
 
