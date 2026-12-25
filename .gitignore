@@ -77,3 +77,7 @@ _probe_reward.*
 
 _grpo_len*.log
 _grpo_len*.err
+
+# Personal closet exports (photos, ratings) must never be committed
+stylese-closet*.json
+stylese-rating*.json

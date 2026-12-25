@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { exportCloset, importCloset, isStorageFull } from "@/lib/closet";
+import { BackupGuide, type BackupMode } from "./backup-guide";
 
 function fileName() {
   const now = new Date();
@@ -12,6 +13,7 @@ function fileName() {
 export function ClosetBackup({ itemCount, folderCount, language }: { itemCount: number; folderCount: number; language: "vi" | "en" }) {
   const vi = language === "vi";
   const fileRef = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<BackupMode | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; failed?: boolean } | null>(null);
 
@@ -49,19 +51,22 @@ export function ClosetBackup({ itemCount, folderCount, language }: { itemCount: 
         failed: true,
         text: isStorageFull(error)
           ? (vi ? "Thiết bị không đủ chỗ lưu. Chưa có món nào được thêm." : "This device is out of storage. Nothing was added.")
-          : (vi ? "File này không phải bản sao lưu tủ đồ Stylese hoặc đã bị hỏng. Chưa có món nào được thêm." : "This is not a Stylese closet backup, or it is damaged. Nothing was added."),
+          : (vi ? "File này không phải bản sao lưu tủ đồ Stylese hoặc đã bị hỏng. Chưa có món nào được thêm. Hãy chọn file gốc, hoặc xuất lại từ thiết bị cũ." : "This is not a Stylese closet backup, or it is damaged. Nothing was added. Choose the original file, or export it again on the old device."),
       });
     }
     setBusy(false);
   }
 
+  const status = <p className={message?.failed ? "form-error" : "backup-message"} role="status">{busy ? (vi ? "Đang xử lý…" : "Working…") : message?.text}</p>;
+  const open = (next: BackupMode) => { setMessage(null); setMode(next); };
+
   return <section className="closet-backup" aria-labelledby="backup-heading">
     <div><h2 id="backup-heading">{vi ? "Sao lưu tủ đồ" : "Back up your closet"}</h2><p>{vi ? "Xóa dữ liệu trình duyệt sẽ làm mất tủ đồ. Xuất ra file để cất giữ hoặc chuyển sang thiết bị khác. Khi nhập, món đang có được giữ nguyên." : "Clearing browser data erases your closet. Export a file to keep or to move to another device. Importing leaves your current items unchanged."}</p></div>
     <div className="closet-actions">
-      <button type="button" className="glass-button" disabled={busy || itemCount + folderCount === 0} onClick={save}>{vi ? "Xuất tủ đồ" : "Export closet"}</button>
-      <button type="button" className="glass-button" disabled={busy} onClick={() => fileRef.current?.click()}>{vi ? "Nhập tủ đồ" : "Import closet"}</button>
+      <button type="button" className="glass-button" aria-haspopup="dialog" disabled={busy || itemCount + folderCount === 0} onClick={() => open("export")}>{vi ? "Xuất tủ đồ" : "Export closet"}</button>
+      <button type="button" className="glass-button" aria-haspopup="dialog" disabled={busy} onClick={() => open("import")}>{vi ? "Nhập tủ đồ" : "Import closet"}</button>
       <input ref={fileRef} type="file" accept=".json,application/json" hidden aria-label={vi ? "Chọn file sao lưu" : "Choose a backup file"} onChange={(e) => restore(e.target)} />
     </div>
-    <p className={message?.failed ? "form-error" : "backup-message"} role="status">{busy ? (vi ? "Đang xử lý…" : "Working…") : message?.text}</p>
+    {mode ? <BackupGuide key={mode} mode={mode} itemCount={itemCount} fileName={fileName()} language={language} busy={busy} done={message !== null && !message.failed} status={status} onStart={() => mode === "export" ? save() : fileRef.current?.click()} onClose={() => setMode(null)} /> : status}
   </section>;
 }

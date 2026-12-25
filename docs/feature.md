@@ -233,7 +233,7 @@ Tests: `web/src/lib/closet.test.ts`, run with `npm test` in `web/` (Vitest, not 
 
 `web/src/lib/image.ts` shrinks each added photo to 1200 px on its longest side and re-encodes it (WebP, or JPEG where WebP cannot be written), which also drops EXIF data such as location. The 1 MB limit is gone; source files may be up to 40 MB.
 
-`web/src/app/closet/backup.tsx` exports the closet with its photos to one JSON file and imports it again. Importing only adds missing items: current items are never changed or removed, folders with the same name are merged, and a failed import adds nothing.
+`web/src/app/closet/backup.tsx` exports the closet with its photos to one JSON file and imports it again. Importing only adds missing items: current items are never changed or removed, folders with the same name are merged, and a failed import adds nothing. Both buttons first open a short guide (`backup-guide.tsx`): what the file holds and how to keep it safe, or which file works and what importing changes.
 
 Tests: `web/src/lib/closet.test.ts`. Commit: pending
 
