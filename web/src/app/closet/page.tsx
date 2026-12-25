@@ -8,6 +8,7 @@ import { ClosetImage } from "./closet-image";
 import { ClosetTabs } from "./closet-tabs";
 import { ItemForm } from "./item-form";
 import { MoveTo } from "./move-to";
+import { RunningText } from "./running-text";
 import { PhotoUploader } from "./photo-uploader";
 import { UndoRemove } from "./undo-remove";
 
@@ -106,7 +107,7 @@ export default function ClosetPage() {
     return <div className="closet-grid">{[...entries].reverse().map(item => <article id={`closet-item-${item.id}`} className="closet-card glass-panel" key={item.id}>
       <div className="closet-image"><ClosetImage {...photoOf(item)} alt={item.name} fallback={categoryLabel(item.category, language)} /></div>
       <div className="closet-card-body">
-        <div><h3>{item.name}</h3><p>{categoryLabel(item.category, language)}{item.color ? ` · ${item.color}` : ""}</p></div>
+        <div className="closet-card-text"><RunningText as="h3">{item.name}</RunningText><RunningText as="p">{categoryLabel(item.category, language) + (item.color ? ` · ${item.color}` : "")}</RunningText></div>
         <div className="item-actions">
           <button type="button" id={`edit-${item.id}`} className="remove-item" onClick={() => { setItemForm(item.id); setShowFolderForm(false); setError(""); }} aria-label={`${vi ? "Sửa" : "Edit"} ${item.name}`}>{vi ? "Sửa" : "Edit"}</button>
           <button type="button" className="remove-item" onClick={() => remove(item)} aria-label={`${vi ? "Xóa" : "Remove"} ${item.name}`}>{vi ? "Xóa" : "Remove"}</button>
