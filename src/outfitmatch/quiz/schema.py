@@ -19,6 +19,7 @@ class QuizAnswers:
     price_tier: str  # PRICE_TIER enum value (Q4: ngân sách)
     height_cm: int | None = None  # Q5: chiều cao
     weight_kg: int | None = None  # Q5: cân nặng
+    gender: str | None = None  # Q5: GENDER enum value (đồ nam / đồ nữ)
 
 
 @dataclass

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from outfitmatch.kb.assemble_record import to_outfit_record
 from outfitmatch.kb.traversal import AssemblyConfig, assemble_outfits
-from outfitmatch.vocab import formalities_for_occasion
+from outfitmatch.vocab import GENDER_SET, formalities_for_occasion
 
 if TYPE_CHECKING:
     from outfitmatch.kb.graph_store import OutfitGraph
@@ -85,8 +86,25 @@ def _has_excluded_color(items: list[ItemRecord], exclude: set[str]) -> bool:
 
 
 def _request_gender(request: RecommendRequest) -> str | None:
-    """Hook for a future explicit gender field on RecommendRequest."""
-    return None
+    """Explicit request gender, else the one saved in the onboarding quiz."""
+    gender = request.gender or (request.quiz_answers.gender if request.quiz_answers else None)
+    return gender if gender in GENDER_SET else None
+
+
+def allowed_genders(gender: str | None) -> frozenset[str]:
+    """Item genders a wearer can be shown; kids' wear only appears when requested."""
+    if gender is None:
+        return GENDER_SET - {"kid"}
+    if gender == "kid":
+        return frozenset({"kid"})
+    return frozenset({gender, "unisex"})
+
+
+def _rank_by_body_shape(records: list[OutfitRecord], body_shape: str) -> list[OutfitRecord]:
+    """Drop outfits tagged for other shapes; tagged matches come before untagged ones."""
+    matches = [record for record in records if body_shape in record.body_shapes_fit]
+    untagged = [record for record in records if not record.body_shapes_fit]
+    return matches + untagged
 
 
 def search_outfits(
@@ -99,8 +117,8 @@ def search_outfits(
     config: AssemblyConfig = AssemblyConfig(),
 ) -> list[OutfitRecord]:
     """Assemble + filter graph outfits for a request."""
-    if request.body_shape:
-        logger.info("body_shape=%s ignored in graph MVP retrieval", request.body_shape)
+    gender = _request_gender(request)
+    config = replace(config, genders=allowed_genders(gender))
 
     if seed_ids is None:
         if qdrant_url is None:
@@ -110,7 +128,7 @@ def search_outfits(
                 seed_ids = qdrant_filter_seed_ids(
                     qdrant_url,
                     occasion=request.occasion,
-                    gender=_request_gender(request),
+                    gender=gender,
                 )
             except Exception:
                 logger.exception("Qdrant seed filtering failed; falling back to graph scan")
@@ -128,6 +146,9 @@ def search_outfits(
         if request.style and request.style not in record.style:
             continue
         records.append(record)
-        if len(records) >= top_n:
+        # Body shape is ranked over every candidate, so only stop early without it.
+        if not request.body_shape and len(records) >= top_n:
             break
+    if request.body_shape:
+        records = _rank_by_body_shape(records, request.body_shape)[:top_n]
     return records

@@ -34,6 +34,7 @@ class RecommendRequest:
     occasion: str  # Required — OCCASION enum value
     height_cm: int | None = None
     weight_kg: int | None = None
+    gender: str | None = None  # GENDER enum value; falls back to quiz_answers.gender
     style: str | None = None  # STYLE enum value
     body_shape: str | None = None  # BODY_SHAPE enum value
     skin_tone: str | None = None  # SKIN_TONE enum value

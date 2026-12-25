@@ -31,6 +31,7 @@ async def recommend(req: RecommendRequestDTO) -> dict[str, Any]:
 
     request = RecommendRequest(
         occasion=req.occasion,
+        gender=req.gender,
         style=req.style,
         body_shape=req.body_shape,
         skin_tone=req.skin_tone,

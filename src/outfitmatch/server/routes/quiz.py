@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from outfitmatch.vocab import (
+    GENDER_LABELS_VI,
     OCCASION,
     OCCASION_LABELS_VI,
     PRICE_TIER,
@@ -52,9 +53,12 @@ async def get_quiz() -> dict:
             },
             {
                 "key": "body",
-                "label_vi": "Chiều cao và cân nặng (tùy chọn)",
+                "label_vi": "Đồ nam hay nữ, chiều cao và cân nặng (tùy chọn)",
                 "type": "number_pair",
                 "fields": ["height_cm", "weight_kg"],
+                "gender_options": [
+                    {"id": g, "label_vi": GENDER_LABELS_VI[g]} for g in ("women", "men")
+                ],
             },
         ]
     }

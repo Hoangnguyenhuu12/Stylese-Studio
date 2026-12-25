@@ -106,7 +106,10 @@ def test_index_outfits_creates_collection_and_upserts_payload(tmp_path: Path):
     assert record.payload["style"] == ["minimalist"]
     assert record.payload["has_vn_store"] is True
     assert record.payload["compatibility_score"] == 0.87
-    assert record.vector == [0.4, 0.5, 0.6]
+    # Cosine collections may return the vector normalised, depending on the client version.
+    ratios = [got / want for got, want in zip(record.vector, [0.4, 0.5, 0.6], strict=True)]
+    assert ratios == pytest.approx([ratios[0]] * 3)
+    assert ratios[0] > 0
     assert record.id != "OF_00001"  # raw OF_* IDs are invalid Qdrant point IDs.
 
 

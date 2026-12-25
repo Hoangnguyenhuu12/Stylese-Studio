@@ -7,6 +7,8 @@ from functools import lru_cache
 
 from fastapi import APIRouter, HTTPException
 
+from outfitmatch.vocab import GENDER
+
 router = APIRouter()
 
 
@@ -14,10 +16,18 @@ router = APIRouter()
 def _outfit_index(graph):
     """Index the same default assemblies used by retrieval, once per graph."""
     from outfitmatch.kb.assemble_record import to_outfit_record
-    from outfitmatch.kb.traversal import assemble_outfits
+    from outfitmatch.kb.traversal import AssemblyConfig, assemble_outfits
+    from outfitmatch.retrieval import allowed_genders
 
     seeds = [item.item_id for item in graph._items.values() if item.category in {"top", "dress"}]
-    records = (to_outfit_record(outfit.items, outfit.score) for outfit in assemble_outfits(graph, seeds))
+    # Gender changes which neighbours are picked, so index every variant search can return.
+    records = (
+        to_outfit_record(outfit.items, outfit.score)
+        for gender in (None, *GENDER)
+        for outfit in assemble_outfits(
+            graph, seeds, config=AssemblyConfig(genders=allowed_genders(gender))
+        )
+    )
     return {record.outfit_id: record for record in records}
 
 
@@ -25,6 +35,7 @@ def _outfit_index(graph):
 async def get_outfit(outfit_id: str) -> dict:
     """Return a graph outfit, or 404 if it cannot be assembled."""
     from starlette.concurrency import run_in_threadpool
+
     from outfitmatch.server.deps import get_graph
 
     graph = get_graph()

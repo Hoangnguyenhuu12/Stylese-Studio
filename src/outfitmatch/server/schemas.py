@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
+
+Gender = Literal["men", "women", "unisex", "kid"]  # mirrors vocab.GENDER (checked by tests)
 
 
 class ChatRequest(BaseModel):
@@ -48,12 +52,14 @@ class QuizAnswersDTO(BaseModel):
     price_tier: str = ""
     height_cm: int | None = Field(default=None, ge=80, le=250)
     weight_kg: int | None = Field(default=None, ge=20, le=300)
+    gender: Gender | None = None
 
 
 class RecommendRequestDTO(BaseModel):
     """POST /api/recommend — structured request."""
 
     occasion: str
+    gender: Gender | None = None
     style: str | None = None
     body_shape: str | None = None
     skin_tone: str | None = None

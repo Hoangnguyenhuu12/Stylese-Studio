@@ -25,6 +25,7 @@ class AssemblyConfig:
 
     beam: int = 3
     max_optional: int = 3
+    genders: frozenset[str] | None = None  # allowed item genders; None = no filter
 
 
 @dataclass(frozen=True)
@@ -59,16 +60,21 @@ def _is_clique_extension(graph: OutfitGraph, items: list[ItemRecord], candidate_
     return all(graph.edge_weight(item.item_id, candidate_id) is not None for item in items)
 
 
+def _gender_allowed(item: ItemRecord, config: AssemblyConfig) -> bool:
+    return config.genders is None or item.gender in config.genders
+
+
 def _best_clique_neighbor(
     graph: OutfitGraph,
     items: list[ItemRecord],
     partner_category: str,
+    config: AssemblyConfig,
 ) -> ItemRecord | None:
     """Best neighbor from the anchor that still forms a clique with all items."""
     anchor_id = items[0].item_id
     present_ids = {item.item_id for item in items}
     for candidate_id, _weight in graph.neighbors(anchor_id, partner_category):
-        if candidate_id in present_ids:
+        if candidate_id in present_ids or not _gender_allowed(graph.item(candidate_id), config):
             continue
         if _is_clique_extension(graph, items, candidate_id):
             return graph.item(candidate_id)
@@ -87,7 +93,7 @@ def _with_optional_items(
     for category in OPTIONAL_CATEGORIES:
         if added >= config.max_optional:
             break
-        candidate = _best_clique_neighbor(graph, chosen, category)
+        candidate = _best_clique_neighbor(graph, chosen, category, config)
         if candidate is None:
             continue
         chosen.append(candidate)
@@ -106,10 +112,16 @@ def assemble_from_seed(
         seed = graph.item(seed_id)
     except KeyError:
         return []
+    if not _gender_allowed(seed, config):
+        return []
 
     if seed.category == "top":
         outfits: list[AssembledOutfit] = []
-        bottom_ids = [neighbor_id for neighbor_id, _ in graph.neighbors(seed_id, "bottom")]
+        bottom_ids = [
+            neighbor_id
+            for neighbor_id, _ in graph.neighbors(seed_id, "bottom")
+            if _gender_allowed(graph.item(neighbor_id), config)
+        ]
         for bottom_id in bottom_ids[: max(1, config.beam)]:
             items = _with_optional_items(graph, [seed, graph.item(bottom_id)], config=config)
             outfits.append(AssembledOutfit(items=items, score=_mean_pairwise(graph, items)))

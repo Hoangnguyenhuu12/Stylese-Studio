@@ -13,6 +13,8 @@ from outfitmatch.vocab import (
     BODY_SHAPE,
     FORMALITY_RANK,
     FORMALITY_RELEVANT_CATEGORIES,
+    OCCASION,
+    OCCASION_LABELS_VI,
     SEASON,
     STYLE_SET,
     occasions_for_formality,
@@ -138,6 +140,23 @@ def _derive_outfit_seasons(items: list[ItemRecord]) -> list[str]:
     return _ordered_vocab_values(set.union(*tag_sets), SEASON)
 
 
+def _explain_outfit_vi(items: list[ItemRecord], occasions: list[str], colors: list[str]) -> str:
+    """One grounded Vietnamese explanation built only from item titles and derived tags."""
+    titles = [title for item in items if (title := str(item.store.get("title_vi") or "").strip())]
+    if not titles:
+        return ""
+    text = titles[0]
+    if len(titles) > 1:
+        text += " phối cùng " + ", ".join(titles[1:])
+    if colors:
+        text += f"; tông màu {', '.join(colors[:3])}"
+    if occasions:
+        ordered = _ordered_vocab_values(set(occasions), OCCASION)
+        labels = [OCCASION_LABELS_VI.get(value, value) for value in ordered[:3]]
+        text += f"; hợp để {', '.join(labels)}"
+    return text + "."
+
+
 def to_outfit_record(items: list[ItemRecord], score: float, *, index: int = 1) -> OutfitRecord:
     """Build an OutfitRecord from graph-assembled items.
 
@@ -145,21 +164,23 @@ def to_outfit_record(items: list[ItemRecord], score: float, *, index: int = 1) -
     positional index. ``index`` is kept for API compatibility but unused for id.
     """
     price_total = sum(int(item.store.get("price_vnd") or 0) for item in items)
+    occasions = _outfit_occasions(items)
+    colors = _outfit_colors(items)
     return OutfitRecord(
         outfit_id=stable_outfit_id([it.item_id for it in items]),
         schema_version="3.1",
         items=items,
         outfit_embedding=_aggregate_embedding(items),
         compatibility_score=round(float(score), 6),
-        occasion=_outfit_occasions(items),
+        occasion=occasions,
         style=_outfit_styles(items),
         body_shapes_fit=_derive_outfit_body_shapes(items),
         season=_derive_outfit_seasons(items),
-        color_palette=_outfit_colors(items),
+        color_palette=colors,
         price_total_vnd=price_total,
         price_tier=_price_tier(price_total),
         has_vn_store=all(bool(item.store.get("product_url")) for item in items),
-        stylist_explanation_vi="",
+        stylist_explanation_vi=_explain_outfit_vi(items, occasions, colors),
         gen_method="graph_traversal",
         gender=_combo_gender(items) or "unisex",
     )

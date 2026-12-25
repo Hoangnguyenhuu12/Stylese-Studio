@@ -23,6 +23,21 @@ _stylist_service: Any | None = None
 _stylist_mode: str = "unavailable"
 
 
+def _catalog_only_reply(_model: Any, _processor: Any, messages: list[dict], **_: Any) -> str:
+    """Honest answer for free-form questions while no LLM is connected."""
+    from outfitmatch.stylist.guardrails import detect_language
+
+    if detect_language(messages[-1]["content"]) == "en":
+        return (
+            "The AI model isn't connected yet, so I can only answer the suggested prompts "
+            "for now. They still search the real Stylese catalog."
+        )
+    return (
+        "Mô hình AI chưa được kết nối nên hiện mình chỉ trả lời được các câu gợi ý có sẵn. "
+        "Những câu đó vẫn tìm trong kho Stylese thật nhé."
+    )
+
+
 @asynccontextmanager
 async def lifespan(app_obj: FastAPI) -> AsyncGenerator[None]:
     """Load graph + stylist backend at startup, clean up at shutdown."""
@@ -125,6 +140,13 @@ async def lifespan(app_obj: FastAPI) -> AsyncGenerator[None]:
             logger.info("Local stylist model loaded successfully")
     except Exception as e:  # noqa: BLE001
         logger.warning("Could not initialize stylist service (running without LLM): %s", e)
+        if _graph is not None:
+            from outfitmatch.stylist.service import StylistService
+
+            _stylist_service = StylistService(
+                model=None, processor=None, graph=_graph, generate_fn=_catalog_only_reply
+            )
+            _stylist_mode = "catalog_only"
 
     yield
 

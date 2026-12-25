@@ -101,9 +101,10 @@ class StylistService:
     ) -> list[Any]:
         from outfitmatch.retrieval import search_outfits
 
-        has_quiz = isinstance(quiz_answers, dict) and any(
-            quiz_answers.get(k) for k in ("style", "occasions", "favorite_colors", "price_tier")
-        )
+        quiz = quiz_answers if isinstance(quiz_answers, dict) else {}
+        if request.gender is None and isinstance(quiz.get("gender"), str):
+            request.gender = quiz["gender"]
+        has_quiz = any(quiz.get(k) for k in ("style", "occasions", "favorite_colors", "price_tier"))
         records = search_outfits(
             request,
             graph=self.graph,
@@ -115,7 +116,12 @@ class StylistService:
             from outfitmatch.quiz.schema import QuizAnswers, quiz_to_profile
 
             try:
-                quiz_obj = QuizAnswers(**quiz_answers)
+                quiz_obj = QuizAnswers(
+                    style=list(quiz.get("style") or []),
+                    occasions=list(quiz.get("occasions") or []),
+                    favorite_colors=list(quiz.get("favorite_colors") or []),
+                    price_tier=str(quiz.get("price_tier") or ""),
+                )
                 records = rerank_by_preference(records, quiz_to_profile(quiz_obj), top_k=5)
             except Exception:  # noqa: BLE001
                 records = records[:5]
