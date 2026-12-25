@@ -1,200 +1,141 @@
-# Stylese Studio
+<div align="center">
 
-**An AI stylist and fashion recommendation project for Vietnam, inspired by Asian fashion.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.webp">
+  <img src="docs/assets/banner-light.webp" alt="Stylese Studio. Dress better, with fresh inspiration." width="100%">
+</picture>
 
-Stylese Studio brings together style discovery, a personal wardrobe, and an AI stylist. The project uses a four-layer architecture built around a graph-based knowledge base.
+**An AI stylist and digital wardrobe for Vietnam, inspired by Asian fashion.**
 
-Stylese is the brand name; Stylese Studio is the application name. Existing technical identifiers, including the `outfitmatch` Python package and model names, are unchanged.
+[Live site](https://stylese-studio.vercel.app) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Documentation](#documentation)
 
-## What is available
+</div>
 
-- **Home:** View wardrobe counts and a basic combination count (tops × bottoms plus dresses). This count does not assess whether items match.
-- **Explore:** Browse style directions. Product images and listings require the catalog.
-- **Stylist:** Chat about styling. The AI service requires the model and graph data; the local wardrobe is not sent to the AI automatically.
-- **Closet:** Organize items and photos in folders. Data stays in this browser on this device; accounts and cross-device sync are not yet available.
-- **Profile:** Save style preferences and complete the onboarding quiz. The news section does not yet have a connected source.
+<br>
 
-The recommendation pipeline has four layers:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/outfits-dark.webp">
+  <img src="docs/assets/outfits-light.webp" alt="Outfits built from a sample closet, laid out as layered pictures" width="100%">
+</picture>
 
-| Layer | Purpose |
-| --- | --- |
-| 1. Graph knowledge base | Turn catalog items, tags, and embeddings into a sparse item-compatibility graph. |
-| 2. Stylist | Use Qwen3-VL-8B with a LoRA adapter and tool calling, with SSE streaming. |
-| 3. Retrieval | Filter Qdrant `items`, traverse the graph, and apply post-filters. |
-| 4. Personalization | Use a five-question quiz for preference reranking and size suggestions. |
+## Highlights
 
-See the [architecture and roadmap](Kien_truc_v3.1.md) and [system architecture](docs/ARCHITECTURE.md) for details.
+- **Your closet, in your browser.** Add many photos at once; backgrounds are removed on your device. Folders, search, undo, and a backup file you can export and import.
+- **Outfits from what you own.** Pick an occasion and the weather. Rules for color, warmth, and formality combine your clothes, with adjustments for Vietnam's heat and rain.
+- **Fewer, better ideas.** Near-identical outfits share one card, and equally good shoes take turns.
+- **Honest when something is missing.** If nothing suits the occasion or the cold, Stylese says so and names the kind of piece that would help.
+- **Learns from your week.** Save outfits, mark what you wore today, and hide what you dislike. Recently worn pieces step back for a few days.
+- **AI stylist and shop catalog.** Chat with a fine-tuned Qwen3-VL model and get outfits from Vietnamese stores. This part needs the backend.
+
+Available in Vietnamese and English, in light and dark themes, on desktop and mobile.
+
+| | |
+| :---: | :---: |
+| <img src="docs/assets/home.webp" alt="Home page"><br>**Home** | <img src="docs/assets/today.webp" alt="Outfit suggestion for today"><br>**What to wear today** |
+| <img src="docs/assets/closet.webp" alt="Closet folder with item cards"><br>**Closet** | <img src="docs/assets/missing.webp" alt="Note about pieces missing from the closet"><br>**What your closet is missing** |
+
+<sub>Screenshots use a sample closet with drawn garments.</sub>
 
 ## Quick start
 
-### Requirements
+### Web app only
 
-| Component | Version or requirement | Notes |
-| --- | --- | --- |
-| Python | **3.13** (3.12 works for server/KB) | See `.python-version`. |
-| Node.js | **20.9 or later** | Tested on 26.5.0. On Windows PowerShell, use `npm.cmd` if `npm.ps1` is blocked. |
-| GPU (local LLM) | NVIDIA GPU with **≥ 8 GB VRAM** | Required only to run the fine-tuned `Qwen3-VL-8B` bnb-4bit model locally (~6.8 GB VRAM). On `< 8 GB` GPUs or CPU-only machines, use Remote/Cloud mode via `.env`. |
-| Qdrant, optional | Docker | Used for seed filtering; the system falls back to a graph scan when unavailable. |
-
-### 1. Clone and install
+The closet, outfit matcher, and rating page run entirely in the browser. You need [Node.js](https://nodejs.org) 20.9 or later.
 
 ```bash
 git clone https://github.com/Hoangnguyenhuu12/Stylese-Studio.git
-cd Stylese-Studio
-
-# Python backend
-uv sync --group dev
-
-# Frontend
-cd web
+cd Stylese-Studio/web
 npm install
-cd ..
+npm run dev
 ```
 
-The application requires `data/custom/catalog/catalog_metadata.parquet`, `data/custom/catalog/item_store_links.parquet`, and `data/custom/graph/item_edges.parquet` from the same snapshot (`item_edges.parquet` is tracked in git; the two catalog parquet files are gitignored). Set `HF_TOKEN` in `.env` (for gated dataset `Nhat-Quang/VN_Fashion_data`) and run:
+Open [localhost:3000](http://localhost:3000). On Windows PowerShell, use `npm.cmd` if `npm` is blocked.
+
+### With the AI stylist and catalog
+
+You also need Python 3.13, [uv](https://docs.astral.sh/uv/), and access to the gated dataset `Nhat-Quang/VN_Fashion_data`. From the repository root:
 
 ```bash
-.venv/Scripts/python.exe scripts/setup_data.py
+uv sync --group dev
+cp .env.example .env                    # then set HF_TOKEN and a stylist provider
+uv run python scripts/setup_data.py     # downloads the catalog
+uv run python scripts/serve.py          # API on localhost:8000
 ```
 
-Without the catalog or graph, the API can start, but recommendations and the stylist are unavailable. Check `/api/health` for status.
+| Stylist mode | Needs |
+| --- | --- |
+| Local `Qwen3-VL-8B` + LoRA | NVIDIA GPU with at least 8 GB of VRAM |
+| Gemini or an OpenAI-compatible API | An API key |
+| Your own model on Kaggle or Colab | A notebook with a GPU |
 
-### 2. Configure the AI Stylist (Local GPU vs. Cloud / Remote)
+The [setup guide](docs/SETUP_GUIDE.md) covers each mode and common problems. Without the catalog, the API starts but cannot recommend outfits; check `/api/health`.
 
-Copy `.env.example` to `.env` and choose one mode:
+## How it works
 
-- **Option A — Local fine-tuned model (requires NVIDIA GPU ≥ 8 GB VRAM, ~6.8 GB used):**
-  ```bash
-  # Download Qwen3-VL-8B-Thinking bnb-4bit and the LoRA adapter to D:/Models
-  uv run python scripts/setup_models.py --base --adapters
-  ```
-  Set `STYLIST_PROVIDER=local` (or leave `auto` with no remote API keys set).
+Stylese has two independent ways to build an outfit:
 
-- **Option B — Cloud / Remote LLM (works on laptops with `< 8 GB` VRAM or CPU-only):**
-  - **Gemini API:** set `STYLIST_PROVIDER=gemini`, `GEMINI_API_KEY=...`, `STYLIST_MODEL=gemini-2.5-flash`.
-  - **OpenAI-compatible / Self-hosted Kaggle or Colab GPU:** set `STYLIST_PROVIDER=openai`, `STYLIST_API_BASE=https://<your-endpoint>/v1`, `STYLIST_API_KEY=...`, `STYLIST_MODEL=...`. See [Setup guide](docs/SETUP_GUIDE.md) for hosting your fine-tuned `Qwen3-VL-8B + LoRA` on Kaggle via `cloudflared`.
-
-In both options, outfit search, reranking, sizing, and anti-hallucination validation run locally against the Graph KB.
-
-### 3. Start the application
-
-```bash
-# Terminal 1: FastAPI backend (loads .env automatically)
-.venv/Scripts/python.exe scripts/serve.py   # or: make serve
-
-# Terminal 2: Next.js frontend
-cd web && npm run dev                       # Windows PowerShell: npm.cmd run dev
-```
-
-- Frontend: [http://localhost:3000](http://localhost:3000)
-- Backend API documentation: [http://localhost:8000/docs](http://localhost:8000/docs)
-- OpenAPI schema: [http://localhost:8000/openapi.json](http://localhost:8000/openapi.json)
-
-### 4. Run checks
-
-```bash
-make test-fast      # Fast pytest suite without coverage
-make test           # Pytest with coverage
-make lint           # Ruff and mypy
-```
-
-## Architecture and status
-
-| Layer | Module | Status |
+| | From your closet | From the shop catalog |
 | --- | --- | --- |
-| 1 | Knowledge base builder: catalog, tagging, and graph | 5,618 items and 316,559 edges in the recorded snapshot |
-| 2 | Stylist: Qwen3-VL-8B, LoRA, and SSE | Requires the model and a GPU for live verification |
-| 3 | Retrieval: Qdrant seed filtering and graph traversal | Graph-first |
-| 4 | Personalization: quiz, reranking, and sizing | Rule-based |
-| Web UI | Next.js 16, TypeScript, and Tailwind CSS | Implemented |
-| Backend | FastAPI, SSE, and OpenAPI | Requires the catalog for end-to-end verification |
+| **Runs** | In the browser | On the FastAPI backend |
+| **Method** | Rule-based scoring | Item-compatibility graph and an AI stylist |
+| **Your data** | Closet and photos stay on your device | Closet details are sent only if you turn on "Include my closet" in chat |
+
+The catalog side has four layers:
+
+1. **Knowledge base:** store items, tags, and embeddings become a graph of what goes together.
+2. **Stylist:** Qwen3-VL-8B with LoRA understands the request and calls the search tool.
+3. **Retrieval:** Qdrant finds a starting piece, then the graph completes the outfit.
+4. **Personalization:** a five-question quiz reranks the results and suggests sizes.
+
+| Recorded catalog snapshot | |
+| --- | ---: |
+| Items | 5,618 |
+| Graph edges | 316,559 |
+| Coherence violations | 0 |
+| FITB Recall@5 | ≈ 0.98 |
+
+**Built with** Next.js 16, React 19, TypeScript, Tailwind CSS 4, FastAPI, Qdrant, and Qwen3-VL. The Python package keeps its original name, `outfitmatch`.
 
 ## Project structure
 
 ```text
-src/outfitmatch/
-  vocab.py          # Controlled vocabulary: single source of truth
-  kb/               # Layer 1: catalog, schema, tagging, graph, traversal, evaluation
-  retrieval.py      # Layer 3: seed filtering, traversal, and post-filtering
-  stylist/          # Layer 2: model, service, tools, and validation
-  server/           # FastAPI routes, dependencies, app, and schemas
-  quiz/             # Layer 4: onboarding quiz, reranking, and size suggestions
-  metrics/          # FITB, compatibility AUC, and graph FITB recall
-  pipeline.py       # RecommendRequest to retrieval, reranking, and size suggestion
-  ui/               # Gradio demo placeholder
-
-web/                # Next.js frontend: App Router, TypeScript, and Tailwind CSS
-
-scripts/
-  data/scrape/      # Vietnam store scraping and quality gate
-  data/kb/          # Graph knowledge-base build, tag, audit, and evaluation CLIs
-  stylist/          # Inference demo, GRPO training, and benchmarks
-  serve.py          # FastAPI launch script
-
-tests/              # Tests organized by source and script domains
+web/                 Next.js app
+  src/app/           Pages: home, explore, chat, closet, profile, quiz
+  src/lib/wardrobe/  Outfit matcher: scoring, grouping, closet gaps
+src/outfitmatch/     Python package: knowledge base, retrieval, stylist, quiz, API
+scripts/             Scraping, graph building, training, and setup
+tests/               Python tests
+docs/                Guides, plans, and reports
 ```
 
-## Common commands
+## Checks
 
 ```bash
-# Data and knowledge base
-uv run python -m scripts.data.kb.build_graph --no-qdrant
-uv run python -m scripts.data.kb.eval_graph --seeds 300 --occasion office
-uv run python -m scripts.data.kb.tag_items --limit 50
-
-# Development
-make serve           # Backend (production)
-make serve-dev       # Backend with hot reload on port 8001
-make web-dev         # Frontend development server
-make web-build       # Frontend production build
-
-# Quality
-make test-fast       # Fast pytest suite
-make test            # Pytest with coverage
-make lint            # Ruff and mypy
-make format          # Ruff formatting and fixes
+cd web && npm test && npm run lint && npm run build     # web app
+make test-fast && make lint                             # Python, from the root
 ```
-
-## Recorded snapshot
-
-These figures describe the recorded project snapshot; verify results against your own environment and data.
-
-| Artifact or metric | Value |
-| --- | --- |
-| Catalog items | 5,618 |
-| Graph edges | 316,559 |
-| Materialized outfits | 1,000 |
-| Invalid item-tag rows | 0 |
-| Backend test coverage | Run the tests in your environment to verify. |
-| Coherence violations | 0 |
-| FITB Recall@5 | Approximately 0.98 |
 
 ## Documentation
 
-| Document | Description |
+| Document | What it covers |
 | --- | --- |
-| [Architecture and roadmap](Kien_truc_v3.1.md) | Canonical architecture and roadmap |
-| [System architecture](docs/ARCHITECTURE.md) | Module boundaries, data flow, and schema |
-| [Sprint report](docs/SPRINT_REPORT.md) | Scrum/XP progress report |
-| [Setup guide](docs/SETUP_GUIDE.md) | Detailed setup instructions |
-| [Experiment guide](docs/EXPERIMENT_GUIDE.md) | Evaluation, LLM-judge, and ablation workflows |
-| [Stylist model analysis](docs/STYLIST_MODEL_ANALYSIS.md) | Stylist model selection analysis |
-| [Project structure](docs/PROJECT_STRUCTURE.md) | Detailed project and folder structure |
+| [Setup guide](docs/SETUP_GUIDE.md) | Installation, stylist modes, troubleshooting |
+| [Features](docs/feature.md) | What each feature does and where its code lives |
+| [Design](DESIGN.md) | Colors, type, and component rules |
+| [System architecture](docs/ARCHITECTURE.md) | Modules, data flow, and schema |
+| [Architecture and roadmap](Kien_truc_v3.1.md) | The canonical project plan |
+| [Experiment guide](docs/EXPERIMENT_GUIDE.md) | Evaluation and ablations |
 
 ## Team
 
 | Member | Responsibility |
 | --- | --- |
-| Nhật Quang | Data and knowledge base (layer 1) |
-| Đình Lộc | Model and stylist (layer 2) |
-| Hữu Hoàng | Retrieval, quiz, UI, and API (layers 3–4) |
+| Nhật Quang | Data and knowledge base |
+| Đình Lộc | Model and stylist |
+| Hữu Hoàng | Retrieval, quiz, UI, and API |
 
-## Credits
+## Credits and license
 
-Based on "Every outfit you own" by Javier Recio, Systemized Flow ([systemizedflow.com](https://systemizedflow.com))
+Based on "Every outfit you own" by Javier Recio, Systemized Flow ([systemizedflow.com](https://systemizedflow.com)). This covers the closet outfit matcher, garment drawings, layered outfit pictures, and background removal. See the [third-party notices](THIRD_PARTY_NOTICES.md).
 
-This covers the closet outfit matcher, its garment drawings, the layered outfit pictures and the photo background removal. The original source is kept in `third_party/` for reference. See [third-party notices](THIRD_PARTY_NOTICES.md) for the source and license.
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
+Stylese Studio is released under the [MIT License](LICENSE).

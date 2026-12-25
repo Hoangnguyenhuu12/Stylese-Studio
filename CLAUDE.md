@@ -195,8 +195,8 @@ git commit -m "feat: mô tả ngắn gọn thay đổi"
 # hoặc: git commit -m "fix: sửa lỗi X"
 # hoặc: git commit -m "docs: cập nhật document Y"
 
-# 4. Push lên GitHub remote
-git push origin Model
+# 4. Push thẳng lên Main (không tạo nhánh riêng)
+git push origin Main
 ```
 
 **Quy tắc commit:**
@@ -204,6 +204,7 @@ git push origin Model
 - Message tiếng Việt, ngắn gọn, mô tả đúng thay đổi
 - Mỗi task hoàn thành = 1 commit riêng
 - Push ngay sau commit để tránh mất code
+- Chạy đủ kiểm tra trước khi push: mỗi lần push `Main` là trang thật (Vercel) cập nhật
 
 ## Hugging Face Dataset Sync
 
@@ -230,12 +231,11 @@ hf upload Nhat-Quang/VN_Fashion_data data/hf_sync --repo-type dataset --commit-m
 
 ## Branch & Definition of Done
 
-Branch hiện tại: `main` (đang phát triển v3.1-lite).
-Branch policy: `main` (protected) → `dev` → `feature/<name>`.
+Làm việc và commit trực tiếp trên `Main`. **Không tạo nhánh riêng.**
 
 Feature **done** khi:
-1. `git add -A && git commit -m "..." && git push origin Model` đã chạy.
-2. PR merged to `dev` với ≥ 1 peer review.
+1. `git add -A && git commit -m "..." && git push origin Main` đã chạy.
+2. Kiểm tra web (`npm test`, `npm run lint`, `npm run build` trong `web/`) đạt nếu có sửa `web/`.
 3. `pytest` coverage ≥ 70% cho module đụng tới, CI (GitHub Actions) xanh.
 4. Có docstring trên public functions + entry trong `docs/feature.md`.
 5. Reproducible E2E qua `make demo`.
