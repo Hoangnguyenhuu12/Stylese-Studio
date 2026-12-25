@@ -1,9 +1,9 @@
 // Based on "Every outfit you own", Copyright (c) 2026 Javier Recio, MIT. See THIRD_PARTY_NOTICES.md.
 import { hashText, pickAccessories } from "./accessories";
 import { toneReader } from "./color";
-import { layerPenalty, localPenalty, outfitWarmth, scoreClothes, type ScoreContext } from "./score";
+import { layerPenalty, localPenalty, outfitWarmth, scoreClothes, shoeValue, type ScoreContext } from "./score";
 import { assignSlots, canCover, isPullover, layerRank } from "./slots";
-import { CONTEXT_TARGETS, FORMALITY_TOLERANCE, LIMITS, LOCAL_WEIGHTS, VIETNAM_RULES, WARMTH_TARGETS, WEIGHTS, type ContextTarget, type LocalRules } from "./tuning";
+import { CONTEXT_TARGETS, FORMALITY_TOLERANCE, LIMITS, VIETNAM_RULES, WARMTH_TARGETS, WEIGHTS, type ContextTarget, type LocalRules } from "./tuning";
 import type { LayerChoice, MatchRequest, Piece, Slots } from "./types";
 
 export type CombineOptions = {
@@ -79,17 +79,11 @@ export function combine(pieces: Piece[], request: MatchRequest, options: Combine
 
   /** Shoes for a pair, best first. Layers do not change the order. */
   const rankShoes = ({ base, bottom }: Pair): Piece[] => {
-    const lead = bottom ?? base;
     const outfitId = base.id + (bottom?.id ?? "");
-    return allShoes.map((shoes) => {
-      let value = -Math.abs(shoes.formality - formality) * WEIGHTS.shoes.context
-        - Math.abs(shoes.formality - Math.min(lead.formality, 2)) * WEIGHTS.shoes.outfit
-        - Math.abs(tone(shoes).warm - tone(lead).warm) * WEIGHTS.shoes.undertone
-        + (hashText(shoes.id + outfitId) % 100) / WEIGHTS.shoes.variety
-        - (worn[shoes.id] || 0) * WEIGHTS.shoes.worn;
-      if (weather === "rainy" && rules.rainy && shoes.rainShy) value -= LOCAL_WEIGHTS.rainShyShoeChoice;
-      return { shoes, value };
-    }).sort((a, b) => b.value - a.value).map((entry) => entry.shoes);
+    return allShoes.map((shoes) => ({
+      shoes,
+      value: shoeValue(shoes, base, bottom, context) + (hashText(shoes.id + outfitId) % 100) / WEIGHTS.shoes.variety,
+    })).sort((a, b) => b.value - a.value).map((entry) => entry.shoes);
   };
 
   const found: Candidate[] = [];
