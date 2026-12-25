@@ -31,8 +31,8 @@ Available in Vietnamese and English, in light and dark themes, on desktop and mo
 
 | | |
 | :---: | :---: |
-| <img src="docs/assets/home.webp" alt="Home page"><br>**Home** | <img src="docs/assets/today.webp" alt="Outfit suggestion for today"><br>**What to wear today** |
-| <img src="docs/assets/closet.webp" alt="Closet folder with item cards"><br>**Closet** | <img src="docs/assets/missing.webp" alt="Note about pieces missing from the closet"><br>**What your closet is missing** |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/home-dark.webp"><img src="docs/assets/home-light.webp" alt="Home page"></picture><br>**Home** | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/today-dark.webp"><img src="docs/assets/today-light.webp" alt="Outfit suggestion for today"></picture><br>**What to wear today** |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/closet-dark.webp"><img src="docs/assets/closet-light.webp" alt="Closet folder with item cards"></picture><br>**Closet** | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/missing-dark.webp"><img src="docs/assets/missing-light.webp" alt="Note about pieces missing from the closet"></picture><br>**What your closet is missing** |
 
 <sub>Screenshots use a sample closet with drawn garments.</sub>
 

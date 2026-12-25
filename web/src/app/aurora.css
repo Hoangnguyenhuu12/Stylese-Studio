@@ -284,6 +284,8 @@ html[data-theme="dark"] .how-trigger[aria-expanded="true"] .how-number { backgro
 }
 /* Two matching dot layers; the foreground is revealed only around the pointer. */
 body::before { background:radial-gradient(circle,rgba(25,25,25,.16) .9px,transparent 1.4px) 0 0 / 24px 24px, #f7f7f7; }
+/* Shows beside the page, where the scrollbar goes */
+html[data-theme="dark"] { background:#121212; }
 html[data-theme="dark"] body::before { background:radial-gradient(circle,rgba(255,255,255,.15) .9px,transparent 1.4px) 0 0 / 24px 24px, #121212; }
 .dot-spotlight { position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:0; background:radial-gradient(circle,rgba(0,0,0,.62) .9px,transparent 1.4px) 0 0 / 24px 24px; -webkit-mask-image:radial-gradient(220px circle at var(--spotlight-x,-500px) var(--spotlight-y,-500px),#000 0%,transparent 100%); mask-image:radial-gradient(220px circle at var(--spotlight-x,-500px) var(--spotlight-y,-500px),#000 0%,transparent 100%); -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; transition:opacity .5s ease; }
 .dot-spotlight[data-visible="true"] { opacity:1; }
