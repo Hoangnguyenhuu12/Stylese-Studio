@@ -642,3 +642,23 @@ input[type="file"]::file-selector-button { margin-right:12px; padding:7px 14px; 
 @media (forced-colors:active) { ::picker(select) { border:1px solid CanvasText; } select.form-input option:is(:hover,:focus-visible) { outline:2px solid Highlight; } }
 /* The scroll fade follows a whole section, so a long list would dim while it is still on screen */
 .closet-workspace > section { animation:none; }
+
+/* Item cards: one line per name, so the buttons of a row line up. A long one slides on hover, focus or tap */
+.closet-card-text { flex:1; min-width:0; }
+.running-text { container-type:inline-size; overflow:hidden; }
+.running-text > span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+@media (prefers-reduced-motion:no-preference) {
+  .closet-card:is(:hover,:focus-within) .running-text > span { width:max-content; overflow:visible; animation:stylese-run-text 5s ease-in-out .15s infinite; }
+  .running-text[data-tapped] > span { width:max-content; overflow:visible; animation:stylese-run-text 5s ease-in-out .15s; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .closet-card:is(:hover,:focus-within) .running-text > span, .running-text[data-tapped] > span { overflow:visible; white-space:normal; overflow-wrap:anywhere; }
+}
+/* A line that fits does not move: 100cqw is the space it has, 100% its own length */
+@keyframes stylese-run-text { 0%,8% { transform:none; } 48%,68% { transform:translateX(min(0px,100cqw - 100%)); } 100% { transform:none; } }
+/* On a narrow card the name gets the full width and Edit and Remove go below it */
+.closet-card { container:item-card / inline-size; }
+@container item-card (max-width:240px) {
+  .closet-card-body { flex-direction:column; gap:8px; }
+  .closet-card-text { flex:none; width:100%; }
+}
