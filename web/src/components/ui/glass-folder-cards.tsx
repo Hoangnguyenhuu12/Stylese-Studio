@@ -12,7 +12,8 @@ import * as React from "react"
  * whatever sits behind it. Nothing is a picture of a folder; the files are
  * real elements between real panels, so the glass frosts them as they move.
  *
- * - **Rest**: flat and closed. The tops of the files only just show.
+ * - **Rest**: a folder with files keeps them standing out of the pocket, the
+ *   front one with its name in view. Only an empty folder lies flat and closed.
  * - **Hover / focus**: the front panel leans toward you on its bottom hinge
  *   and the files lift a little out of the pocket.
  * - **Open** (click, Enter, Space): the panel falls further forward and the
@@ -719,6 +720,7 @@ export default function GlassFolder({
       className={"gf-root" + (className ? " " + className : "")}
       data-tone={tone}
       data-open={open || undefined}
+      data-filled={count > 0 || undefined}
       data-entered={entered || undefined}
       data-place={labelPlacement}
       style={{ width, height: (H + HEADROOM) * k, ...style }}
@@ -926,7 +928,8 @@ const GF_CSS = `
   isolation: isolate;
 }
 .gf-root[data-tone="dark"] { --gf-ink: #f5f5f7; --gf-ink-soft: rgba(245, 245, 247, .58); }
-.gf-root:hover, .gf-root:focus-within { --gf-hinge: -11deg; --gf-lift: -34px; --gf-spread: 8px; --gf-fan: 1.4deg; --gf-stack: 10px; }
+.gf-root[data-filled] { --gf-hinge: -6deg; --gf-lift: -58px; --gf-spread: 5px; --gf-fan: 1deg; --gf-stack: 12px; }
+.gf-root:is(:hover, :focus-within) { --gf-hinge: -11deg; --gf-lift: -72px; --gf-spread: 10px; --gf-fan: 1.8deg; --gf-stack: 16px; }
 .gf-root[data-open] { --gf-hinge: -24deg; --gf-lift: -96px; --gf-spread: 40px; --gf-fan: 5deg; --gf-stack: 30px; }
 
 .gf-stage {

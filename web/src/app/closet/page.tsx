@@ -99,7 +99,7 @@ export default function ClosetPage() {
 
   function folderCard(id: string, title: string, entries: ClosetItem[]) {
     return <article className="folder-card" key={id}>
-      <GlassFolder key={`${theme}-${language}-${id}-${entries.map(item => item.id).join("-")}`} label={title} meta={vi ? `${entries.length} món đồ` : `${entries.length} pieces`} tone={theme} locale={language} art="none" action="none" width={260} appear={false} open={active === id} onOpenChange={opened => setActive(opened ? id : null)} files={entries.slice(-4).map(item => ({ name: item.name, meta: categoryLabel(item.category, language), href: `#closet-item-${item.id}` }))} />
+      <GlassFolder key={`${theme}-${language}-${id}-${entries.map(item => item.id).join("-")}`} label={title} meta={vi ? `${entries.length} món đồ` : `${entries.length} ${entries.length === 1 ? "piece" : "pieces"}`} tone={theme} locale={language} art="none" action="none" width={260} appear={false} open={active === id} onOpenChange={opened => setActive(opened ? id : null)} files={entries.slice(-4).map(item => ({ name: item.name, meta: categoryLabel(item.category, language), href: `#closet-item-${item.id}` }))} />
       <button className="folder-select" type="button" onClick={() => setActive(id)} aria-pressed={active === id}>{vi ? "Xem tất cả" : "View all"} <span aria-hidden="true">↗</span></button>
     </article>;
   }
