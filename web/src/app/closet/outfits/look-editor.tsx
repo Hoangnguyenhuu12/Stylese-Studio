@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useClosetState, type PhotoRef } from "@/lib/closet";
 import { inSlot, shuffleLook, slotOptions, togglePiece, type EditSlot } from "@/lib/wardrobe/edit";
 import { explainLook } from "@/lib/wardrobe/explain";
@@ -16,10 +16,10 @@ const ROWS: { slot: EditSlot; label: Label }[] = [
   { slot: "top", label: { vi: "Áo", en: "Top" } }, { slot: "bottom", label: { vi: "Quần / chân váy", en: "Bottom" } }, { slot: "dress", label: { vi: "Váy liền", en: "Dress" } },
   { slot: "layer", label: { vi: "Lớp khoác (tối đa hai)", en: "Layers (up to two)" } }, { slot: "shoes", label: { vi: "Giày", en: "Shoes" } }, { slot: "extras", label: { vi: "Phụ kiện", en: "Accessories" } },
 ];
-type Props = { initial: Slots; pieces: Piece[]; photos: Map<string, PhotoRef>; context: WardrobeContext; weather: Weather; language: Language; onClose: () => void };
+type Props = { initial: Slots; pieces: Piece[]; photos: Map<string, PhotoRef>; context: WardrobeContext; weather: Weather; language: Language; /** One more button for the outfit as it is now. */ action?: (slots: Slots) => ReactNode; onClose: () => void };
 
 /** Change an outfit piece by piece. Nothing is stored until the user saves or wears it. */
-export function LookEditor({ initial, pieces, photos, context, weather, language, onClose }: Props) {
+export function LookEditor({ initial, pieces, photos, context, weather, language, action, onClose }: Props) {
   const vi = language === "vi";
   const dialog = useRef<HTMLDialogElement>(null);
   const [slots, setSlots] = useState(initial);
@@ -57,7 +57,7 @@ export function LookEditor({ initial, pieces, photos, context, weather, language
             {worn.length > 0 && <div className="lock-row" role="group" aria-labelledby="lock-heading"><h3 id="lock-heading">{vi ? "Giữ lại khi trộn" : "Keep when shuffling"}</h3><div className="look-actions">{worn.map((piece) => <button key={piece.id} type="button" className="look-action" aria-pressed={keep.includes(piece.id)} onClick={() => toggleLock(piece.id)}>{piece.name}</button>)}</div></div>}
             <button type="button" className="glass-button shuffle-button" onClick={shuffle}>{keep.length ? (vi ? "Trộn phần còn lại" : "Shuffle the rest") : (vi ? "Trộn cả bộ" : "Shuffle everything")}</button>
             <p role="status">{stuck && (vi ? "Không còn bộ nào khác với những món đang giữ. Bỏ giữ một món rồi thử lại nhé." : "No other outfit works with the pieces you kept. Release one and try again.")}</p>
-            <LookActions slots={slots} pieces={pieces} title={title} language={language} /></div>
+            <LookActions slots={slots} pieces={pieces} title={title} language={language} />{action?.(slots)}</div>
         </div>
         <div className="editor-slots">{rows.map(({ slot, label, options }) => {
           const current = inSlot(slots, slot);

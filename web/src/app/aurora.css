@@ -718,3 +718,36 @@ html[data-theme="dark"] .pair-grid { --page:#121212; }
 .pair-none { display:grid; place-items:center; height:100%; min-height:160px; color:var(--muted); font-size:12px; }
 @media (max-width:760px) { .pair-grid :is(th,td) { width:104px; min-width:104px; max-width:104px; } .pair-grid th .look-tile { width:56px; } }
 @media (forced-colors:active) { .pair-cell { border:1px solid CanvasText; } }
+
+/* Inspiration board */
+.inspo { margin-bottom:48px; }
+.inspo { margin-top:20px; }
+.inspo > h2 { margin-bottom:18px; font-family:'Playfair Display Variable',Georgia,serif; font-size:var(--type-heading-md); font-weight:600; }
+.pin-board { columns:4 200px; column-gap:14px; margin-top:12px; padding:0; list-style:none; }
+.pin-board li { margin-bottom:14px; break-inside:avoid; }
+.pin-board button { position:relative; display:block; width:100%; overflow:hidden; padding:0; border:0; border-radius:16px; background:var(--field); cursor:pointer; }
+.pin-board button:focus-visible,.cut-grid label:focus-within { outline:2px solid currentColor; outline-offset:3px; }
+.pin-board img { display:block; width:100%; height:100%; object-fit:cover; transition:transform .5s ease; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) { .pin-board button:hover img { transform:scale(1.03); } }
+.pin-tag { position:absolute; left:10px; bottom:10px; padding:4px 11px; border-radius:999px; background:var(--bg); color:var(--ink); font-size:12px; font-weight:650; }
+.cut-note { max-width:none; margin-bottom:18px; font-size:14px; }
+.cut-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; padding:0; list-style:none; }
+.cut-grid label { position:relative; display:block; overflow:hidden; aspect-ratio:3/4; border-radius:14px; background:var(--field); cursor:pointer; }
+.cut-grid img { display:block; width:100%; height:100%; object-fit:cover; }
+.cut-grid label:not(:has(:checked)) img { opacity:.35; }
+.cut-grid input { position:absolute; z-index:1; top:10px; right:10px; width:22px; height:22px; margin:0; border-radius:7px; background:var(--bg); box-shadow:0 1px 6px rgba(0,0,0,.45); accent-color:var(--ink); }
+.pin-picture { display:grid; place-items:center; overflow:hidden; border-radius:16px; background:var(--field); }
+.pin-picture img { display:block; width:100%; max-height:60dvh; object-fit:contain; }
+.pin-colors { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0; padding:0; border:0; }
+.pin-colors legend { margin-bottom:8px; padding:0; font-size:13px; font-weight:650; }
+.pin-colors p { grid-column:1/-1; margin:0; color:var(--muted); font-size:12px; line-height:1.5; }
+.pin-colors .upload-color { display:flex; align-items:center; gap:10px; font-size:14px; }
+.pin-results { min-width:0; }
+.pin-results .outfit-filters { margin-top:0; }
+.pin-far { max-width:none; margin:0 0 16px; font-size:14px; line-height:1.55; }
+.pin-far a { text-decoration:underline; }
+.pin-looks { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:16px; padding:0; list-style:none; }
+.pin-looks .outfit-card { height:100%; }
+.pin-use { margin-top:14px; }
+@media (max-width:760px) { .pin-board { columns:2 130px; column-gap:10px; } .pin-board li { margin-bottom:10px; } .pin-picture img { max-height:38dvh; } }
+@media (forced-colors:active) { .pin-tag { border:1px solid CanvasText; } }

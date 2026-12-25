@@ -11,7 +11,7 @@ export function fitWithin(width: number, height: number, max = MAX_SIDE) {
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
-function encode(canvas: HTMLCanvasElement, type: string, quality: number) {
+export function encode(canvas: HTMLCanvasElement, type: string, quality: number) {
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
 }
 

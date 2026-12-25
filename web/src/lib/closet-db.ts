@@ -42,16 +42,18 @@ export type ClosetFolder = { id: string; name: string; order: number };
 export type SavedLook = { id: string; itemIds: string[]; createdAt: string };
 /** What was worn on a day. `date` is the local "YYYY-MM-DD"; there is one entry per day. */
 export type WearLog = { date: string; itemIds: string[] };
-export type ClosetData = { items: ClosetItem[]; folders: ClosetFolder[]; looks: SavedLook[]; wears: WearLog[]; hidden: SavedLook[]; ratings: Rating[] };
+/** A picture saved for inspiration. `itemIds` is the outfit the user rebuilt from it, empty until then. `mark` finds copies. */
+export type Pin = { id: string; imageId: string; ratio: number; mark: string; itemIds: string[]; createdAt: string };
+export type ClosetData = { items: ClosetItem[]; folders: ClosetFolder[]; looks: SavedLook[]; wears: WearLog[]; hidden: SavedLook[]; ratings: Rating[]; pins: Pin[] };
 export type ClosetDraft = Pick<ClosetItem, "name" | "category" | "color" | "folderId" | "aspectRatio" | keyof MatchDetails>;
 
 export const LEGACY_ITEMS_KEY = "stylese-closet-v1";
 export const LEGACY_FOLDERS_KEY = "stylese-closet-folders-v1";
 const DB_NAME = "stylese-closet";
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 const MIGRATED = "legacy-migrated";
 const CATEGORIES: readonly string[] = ["top", "bottom", "dress", "outerwear", "shoes", "accessory"];
-type StoreName = "items" | "folders" | "images" | "meta" | "looks" | "wears" | "hidden" | "ratings";
+type StoreName = "items" | "folders" | "images" | "meta" | "looks" | "wears" | "hidden" | "ratings" | "pins";
 
 function result<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -79,6 +81,7 @@ function openDb(): Promise<IDBDatabase> {
       }
       if (event.oldVersion < 3) db.createObjectStore("hidden", { keyPath: "id" });
       if (event.oldVersion < 4) db.createObjectStore("ratings", { keyPath: "id" });
+      if (event.oldVersion < 5) db.createObjectStore("pins", { keyPath: "id" });
     };
     request.onsuccess = () => {
       const db = request.result;
@@ -123,21 +126,23 @@ async function nextOrder(store: IDBObjectStore): Promise<number> {
 }
 
 export async function readCloset(): Promise<ClosetData> {
-  const tx = (await openDb()).transaction(["items", "folders", "looks", "wears", "hidden", "ratings"], "readonly");
-  const [items, folders, looks, wears, hidden, ratings] = await Promise.all([
+  const tx = (await openDb()).transaction(["items", "folders", "looks", "wears", "hidden", "ratings", "pins"], "readonly");
+  const [items, folders, looks, wears, hidden, ratings, pins] = await Promise.all([
     result(tx.objectStore("items").getAll()) as Promise<ClosetItem[]>,
     result(tx.objectStore("folders").getAll()) as Promise<ClosetFolder[]>,
     result(tx.objectStore("looks").getAll()) as Promise<SavedLook[]>,
     result(tx.objectStore("wears").getAll()) as Promise<WearLog[]>,
     result(tx.objectStore("hidden").getAll()) as Promise<SavedLook[]>,
     result(tx.objectStore("ratings").getAll()) as Promise<Rating[]>,
+    result(tx.objectStore("pins").getAll()) as Promise<Pin[]>,
   ]);
-  const newestFirst = (a: SavedLook, b: SavedLook) => b.createdAt.localeCompare(a.createdAt);
+  const newestFirst = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
   const byOrder = (a: { order: number }, b: { order: number }) => a.order - b.order;
   return {
     items: items.sort(byOrder),
     folders: folders.sort(byOrder),
     looks: looks.sort(newestFirst),
+    pins: pins.sort(newestFirst),
     hidden: hidden.sort(newestFirst),
     wears: wears.sort((a, b) => b.date.localeCompare(a.date)),
     ratings: ratings.sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
@@ -292,6 +297,47 @@ export function removeRatings(rater: string): Promise<void> {
   });
 }
 
+/** Save a picture for inspiration. */
+export function addPin(image: Blob, ratio: number, mark: string): Promise<Pin> {
+  return write(["pins", "images"], async (tx) => {
+    const pin: Pin = { id: crypto.randomUUID(), imageId: crypto.randomUUID(), ratio, mark, itemIds: [], createdAt: new Date().toISOString() };
+    tx.objectStore("images").put(image, pin.imageId);
+    tx.objectStore("pins").put(pin);
+    return pin;
+  });
+}
+
+/** Remember the outfit rebuilt from a picture. */
+export function setPinItems(id: string, itemIds: string[]): Promise<void> {
+  return write(["pins"], async (tx) => {
+    const pins = tx.objectStore("pins");
+    const pin = (await result(pins.get(id))) as Pin | undefined;
+    if (!pin) throw new Error("This picture is no longer saved");
+    pins.put({ ...pin, itemIds });
+  });
+}
+
+export type RemovedPin = { pin: Pin; image?: Blob };
+
+/** Delete a picture. Returns it for `restorePin`, or undefined when it was already gone. */
+export function removePin(id: string): Promise<RemovedPin | undefined> {
+  return write(["pins", "images"], async (tx) => {
+    const pin = (await result(tx.objectStore("pins").get(id))) as Pin | undefined;
+    if (!pin) return undefined;
+    const image = (await result(tx.objectStore("images").get(pin.imageId))) as Blob | undefined;
+    tx.objectStore("images").delete(pin.imageId);
+    tx.objectStore("pins").delete(id);
+    return { pin, image };
+  });
+}
+
+export function restorePin({ pin, image }: RemovedPin): Promise<void> {
+  return write(["pins", "images"], async (tx) => {
+    if (image) tx.objectStore("images").put(image, pin.imageId);
+    tx.objectStore("pins").put(pin);
+  });
+}
+
 export function dataUrlToBlob(value: unknown): Blob | undefined {
   const match = typeof value === "string" ? /^data:(image\/[^;,]+)[^,]*;base64,(.*)$/.exec(value) : null;
   if (!match) return undefined;
@@ -374,23 +420,35 @@ function prepareWears(entries: Entry[]): WearLog[] {
     .filter((wear) => /^\d{4}-\d{2}-\d{2}$/.test(wear.date) && wear.itemIds.length);
 }
 
+/** A picture without an image is of no use, so it is left out. */
+function preparePins(entries: Entry[]): { pin: Pin; image: Blob }[] {
+  return entries.flatMap((entry) => {
+    const image = dataUrlToBlob(entry.image);
+    if (!image || !text(entry.id)) return [];
+    const ratio = typeof entry.ratio === "number" && entry.ratio > 0.1 && entry.ratio < 9 ? entry.ratio : 1;
+    return [{ image, pin: { id: text(entry.id), imageId: crypto.randomUUID(), ratio, mark: text(entry.mark, 40), itemIds: idList(entry.itemIds), createdAt: text(entry.createdAt) || new Date().toISOString() } }];
+  });
+}
+
 // ---------- backup file ----------
 
 const BACKUP_FORMAT = "stylese-closet";
 const BACKUP_VERSION = 1;
-export type ImportResult = { added: number; existing: number; unreadable: number; photosLost: number; looks: number; wears: number; hidden: number; ratings: number };
+export type ImportResult = { added: number; existing: number; unreadable: number; photosLost: number; looks: number; wears: number; hidden: number; ratings: number; pins: number };
 
-/** The whole closet, with photos, saved and hidden outfits, wear log and ratings, as one JSON file. */
+/** The whole closet, with photos, saved and hidden outfits, wear log, ratings and inspiration, as one JSON file. */
 export async function exportCloset(): Promise<Blob> {
-  const { items, folders, looks, wears, hidden, ratings } = await readCloset();
+  const { items, folders, looks, wears, hidden, ratings, pins } = await readCloset();
   const head = { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: new Date().toISOString(), folders, looks, wears, hidden, ratings };
   // Built in pieces: one string holding every photo could get too long for the browser.
   const parts: string[] = [JSON.stringify(head).slice(0, -1), ',"items":['];
+  const picture = async (id?: string) => { const blob = id && (await readImage(id)); return blob ? blobToDataUrl(blob) : undefined; };
   for (const [index, { imageId, originalImageId, ...item }] of items.entries()) {
-    const picture = async (id?: string) => { const blob = id && (await readImage(id)); return blob ? blobToDataUrl(blob) : undefined; };
     const [image, original] = [await picture(imageId), await picture(originalImageId)];
     parts.push((index ? "," : "") + JSON.stringify({ ...item, image, original }));
   }
+  parts.push('],"pins":[');
+  for (const [index, { imageId, ...pin }] of pins.entries()) parts.push((index ? "," : "") + JSON.stringify({ ...pin, image: await picture(imageId) }));
   parts.push("]}");
   return new Blob(parts, { type: "application/json" });
 }
@@ -412,7 +470,9 @@ export async function importCloset(file: Blob): Promise<ImportResult> {
   const newHidden = prepareLooks(entryList(data.hidden ?? []));
   const newRatings = entryList(data.ratings ?? []).map(readRating).filter((rating) => rating !== null);
 
-  return write(["items", "folders", "images", "looks", "wears", "hidden", "ratings"], async (tx) => {
+  const newPins = preparePins(entryList(data.pins ?? []));
+
+  return write(["items", "folders", "images", "looks", "wears", "hidden", "ratings", "pins"], async (tx) => {
     const items = tx.objectStore("items");
     const folders = tx.objectStore("folders");
     const current = (await result(folders.getAll())) as ClosetFolder[];
@@ -432,7 +492,7 @@ export async function importCloset(file: Blob): Promise<ImportResult> {
 
     const existingIds = new Set(await result(items.getAllKeys()));
     let order = await nextOrder(items);
-    const count: ImportResult = { added: 0, existing: 0, unreadable: listed - entries.length, photosLost: 0, looks: 0, wears: 0, hidden: 0, ratings: 0 };
+    const count: ImportResult = { added: 0, existing: 0, unreadable: listed - entries.length, photosLost: 0, looks: 0, wears: 0, hidden: 0, ratings: 0, pins: 0 };
     prepared.forEach(({ item, image, original }, index) => {
       if (existingIds.has(item.id)) { count.existing++; return; }
       putPhotos(tx, item, image, original);
@@ -446,6 +506,8 @@ export async function importCloset(file: Blob): Promise<ImportResult> {
     const ratings = tx.objectStore("ratings");
     const ratingIds = new Set(await result(ratings.getAllKeys()));
     for (const rating of newRatings) if (!ratingIds.has(rating.id)) { ratingIds.add(rating.id); ratings.put(rating); count.ratings++; }
+    const pins = tx.objectStore("pins"), pinIds = new Set(await result(pins.getAllKeys()));
+    for (const { pin, image } of newPins) if (!pinIds.has(pin.id)) { pinIds.add(pin.id); tx.objectStore("images").put(image, pin.imageId); pins.put(pin); count.pins++; }
     const lookIds = new Set(await result(looks.getAllKeys())), wornDates = new Set(await result(wears.getAllKeys()));
     for (const look of newLooks) if (!lookIds.has(look.id)) { lookIds.add(look.id); looks.put(look); count.looks++; }
     for (const wear of newWears) if (!wornDates.has(wear.date)) { wornDates.add(wear.date); wears.put(wear); count.wears++; }

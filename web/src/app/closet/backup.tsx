@@ -41,10 +41,10 @@ export function ClosetBackup({ itemCount, folderCount, language }: { itemCount: 
     setBusy(true);
     setMessage(null);
     try {
-      const { added, existing, unreadable, photosLost, looks, wears, hidden, ratings } = await importCloset(file);
+      const { added, existing, unreadable, photosLost, looks, wears, hidden, ratings, pins } = await importCloset(file);
       const parts = vi
-        ? [`Đã thêm ${added} món.`, existing && `${existing} món đã có sẵn nên được giữ nguyên.`, unreadable && `${unreadable} món trong file bị hỏng nên bỏ qua.`, photosLost && `${photosLost} ảnh không đọc được.`, looks && `Thêm ${looks} bộ đã lưu.`, wears && `Thêm ${wears} ngày trong nhật ký mặc.`, hidden && `Thêm ${hidden} bộ đã ẩn.`, ratings && `Thêm ${ratings} lượt chấm.`]
-        : [`Added ${added}.`, existing && `${existing} already in your closet, left unchanged.`, unreadable && `${unreadable} damaged, skipped.`, photosLost && `${photosLost} photos could not be read.`, looks && `Saved outfits added: ${looks}.`, wears && `Days of wear log added: ${wears}.`, hidden && `Hidden outfits added: ${hidden}.`, ratings && `Ratings added: ${ratings}.`];
+        ? [`Đã thêm ${added} món.`, existing && `${existing} món đã có sẵn nên được giữ nguyên.`, unreadable && `${unreadable} món trong file bị hỏng nên bỏ qua.`, photosLost && `${photosLost} ảnh không đọc được.`, looks && `Thêm ${looks} bộ đã lưu.`, wears && `Thêm ${wears} ngày trong nhật ký mặc.`, hidden && `Thêm ${hidden} bộ đã ẩn.`, ratings && `Thêm ${ratings} lượt chấm.`, pins && `Thêm ${pins} ảnh cảm hứng.`]
+        : [`Added ${added}.`, existing && `${existing} already in your closet, left unchanged.`, unreadable && `${unreadable} damaged, skipped.`, photosLost && `${photosLost} photos could not be read.`, looks && `Saved outfits added: ${looks}.`, wears && `Days of wear log added: ${wears}.`, hidden && `Hidden outfits added: ${hidden}.`, ratings && `Ratings added: ${ratings}.`, pins && `Inspiration pictures added: ${pins}.`];
       setMessage({ text: parts.filter(Boolean).join(" ") });
     } catch (error) {
       setMessage({

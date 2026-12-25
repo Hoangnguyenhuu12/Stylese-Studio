@@ -4,9 +4,9 @@ import { useSyncExternalStore } from "react";
 import { pictureRatio } from "./image";
 import * as db from "./closet-db";
 import type { Rating } from "./wardrobe/rating";
-import type { ClosetCategory, ClosetData, ClosetDraft, ClosetFolder, ClosetItem, RemovedItem, SavedLook, WearLog } from "./closet-db";
+import type { ClosetCategory, ClosetData, ClosetDraft, ClosetFolder, ClosetItem, Pin, RemovedItem, RemovedPin, SavedLook, WearLog } from "./closet-db";
 
-export type { ClosetCategory, ClosetDraft, ClosetFolder, ClosetItem, RemovedItem, SavedLook, WearLog };
+export type { ClosetCategory, ClosetDraft, ClosetFolder, ClosetItem, Pin, RemovedItem, RemovedPin, SavedLook, WearLog };
 export { exportCloset, readImage } from "./closet-db";
 
 export const categories: Record<ClosetCategory, string> = { top: "Áo", bottom: "Quần / chân váy", dress: "Váy liền", outerwear: "Áo khoác", shoes: "Giày", accessory: "Phụ kiện" };
@@ -14,7 +14,7 @@ const englishCategories: Record<ClosetCategory, string> = { top: "Tops", bottom:
 export function categoryLabel(category: ClosetCategory, language: "vi" | "en") { return (language === "vi" ? categories : englishCategories)[category] || category; }
 
 export type ClosetState = ClosetData & { status: "loading" | "ready" | "error"; legacyFailed: boolean };
-const INITIAL: ClosetState = { status: "loading", items: [], folders: [], looks: [], wears: [], hidden: [], ratings: [], legacyFailed: false };
+const INITIAL: ClosetState = { status: "loading", items: [], folders: [], looks: [], wears: [], hidden: [], ratings: [], pins: [], legacyFailed: false };
 
 let state = INITIAL;
 let started = false;
@@ -105,6 +105,10 @@ export const unhideLook = (id: string) => commit(db.unhideLook(id));
 export const setWear = (date: string, itemIds: string[]) => commit(db.setWear(date, itemIds));
 export const saveRating = (rating: Rating) => commit(db.saveRating(rating));
 export const removeRatings = (rater: string) => commit(db.removeRatings(rater));
+export const addPin = (image: Blob, ratio: number, mark: string) => { keepStorage(); return commit(db.addPin(image, ratio, mark)); };
+export const setPinItems = (id: string, itemIds: string[]) => commit(db.setPinItems(id, itemIds));
+export const removePin = (id: string) => commit(db.removePin(id));
+export const restorePin = (removed: RemovedPin) => commit(db.restorePin(removed));
 export const removeWear = (date: string) => commit(db.removeWear(date));
 
 export function combinationCount(items: ClosetItem[]) {

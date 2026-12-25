@@ -179,7 +179,7 @@ describe("backup file", () => {
     const before = await db.readCloset();
     const file = await db.exportCloset();
     await freshBrowser();
-    expect(await db.importCloset(file)).toEqual({ added: 2, existing: 0, unreadable: 0, photosLost: 0, looks: 0, wears: 0, hidden: 0, ratings: 0 });
+    expect(await db.importCloset(file)).toEqual({ added: 2, existing: 0, unreadable: 0, photosLost: 0, looks: 0, wears: 0, hidden: 0, ratings: 0, pins: 0 });
     const after = await db.readCloset();
     const withoutPhotoId = (items: db.ClosetItem[]) => items.map((item) => ({ ...item, imageId: Boolean(item.imageId) }));
     expect(withoutPhotoId(after.items)).toEqual(withoutPhotoId(before.items));
@@ -238,7 +238,7 @@ describe("backup file", () => {
 
   it("reports damaged entries and photos", async () => {
     const items = [null, { id: "x" }, { ...jeans, image: "data:text/html;base64,PGI+" }];
-    expect(await db.importCloset(backup({ items }))).toEqual({ added: 1, existing: 0, unreadable: 2, photosLost: 1, looks: 0, wears: 0, hidden: 0, ratings: 0 });
+    expect(await db.importCloset(backup({ items }))).toEqual({ added: 1, existing: 0, unreadable: 2, photosLost: 1, looks: 0, wears: 0, hidden: 0, ratings: 0, pins: 0 });
     expect(await countImages()).toBe(0);
   });
 
@@ -403,5 +403,33 @@ describe("ratings", () => {
     await db.saveRating(answer("Lan", false));
     expect(await db.importCloset(file)).toMatchObject({ ratings: 1 });
     expect((await db.readCloset()).ratings.map(({ rater, wear }) => [rater, wear])).toEqual([["Lan", false], ["Minh", true]]);
+  });
+});
+
+describe("inspiration pictures", () => {
+  const picture = () => new Blob([Uint8Array.from([1, 2, 3])], { type: "image/webp" });
+
+  it("deletes the picture file too, and brings both back", async () => {
+    const pin = await db.addPin(picture(), 0.75, "0123456789abcdef");
+    await db.setPinItems(pin.id, ["a", "b"]);
+    const removed = await db.removePin(pin.id);
+    expect((await db.readCloset()).pins).toEqual([]);
+    expect(await db.readImage(pin.imageId)).toBeUndefined();
+    await db.restorePin(removed!);
+    expect((await db.readCloset()).pins).toEqual([{ ...pin, itemIds: ["a", "b"] }]);
+    expect((await db.readImage(pin.imageId))?.size).toBe(3);
+    await expect(db.setPinItems("gone", [])).rejects.toThrow();
+  });
+
+  it("goes along in the backup file, once", async () => {
+    const pin = await db.addPin(picture(), 0.75, "0123456789abcdef");
+    const file = await db.exportCloset();
+    await db.closeClosetDb();
+    globalThis.indexedDB = new IDBFactory();
+    expect((await db.importCloset(file)).pins).toBe(1);
+    expect((await db.importCloset(file)).pins).toBe(0);
+    const [back] = (await db.readCloset()).pins;
+    expect(back).toMatchObject({ id: pin.id, ratio: 0.75, mark: pin.mark, itemIds: [], createdAt: pin.createdAt });
+    expect((await db.readImage(back.imageId))?.type).toBe("image/webp");
   });
 });
