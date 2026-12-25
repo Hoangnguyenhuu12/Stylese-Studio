@@ -19,6 +19,16 @@ export function outfitWarmth(clothes: Piece[]): number {
   return (sum + (clothes[0].category === "dress" ? clothes[0].warmth : 0)) / 2;
 }
 
+/** How well shoes go with a top and bottom, or with a dress (`bottom` null). Higher is better. */
+export function shoeValue(shoes: Piece, base: Piece, bottom: Piece | null, { formality, weather, worn, tone, rules }: ScoreContext): number {
+  const lead = bottom ?? base;
+  const value = -Math.abs(shoes.formality - formality) * WEIGHTS.shoes.context
+    - Math.abs(shoes.formality - Math.min(lead.formality, 2)) * WEIGHTS.shoes.outfit
+    - Math.abs(tone(shoes).warm - tone(lead).warm) * WEIGHTS.shoes.undertone
+    - (worn[shoes.id] || 0) * WEIGHTS.shoes.worn;
+  return weather === "rainy" && rules.rainy && shoes.rainShy ? value - LOCAL_WEIGHTS.rainShyShoeChoice : value;
+}
+
 /** Score the clothes without shoes: `[top, bottom, ...layers]` or `[dress, ...layers]`. Higher is better. */
 export function scoreClothes(clothes: Piece[], context: ScoreContext): number {
   const { formality: target, warmth: warmthTarget, worn, tone } = context;

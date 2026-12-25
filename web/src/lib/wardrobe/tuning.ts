@@ -81,3 +81,21 @@ export const LOCAL_WEIGHTS = {
   rainShyShoes: 0.5,
   lightLongBottom: { lightnessAbove: 0.7, penalty: 0.5 },
 } as const;
+
+/**
+ * Lowest and highest formality that suit an occasion, from FORMALITY_OCCASIONS in vocab.py.
+ * Workout is not in vocab.py.
+ */
+export const OCCASION_FORMALITY: Record<WardrobeContext, readonly [low: number, high: number]> = {
+  cafe_hangout: [2, 3], office: [3, 4], interview: [3, 4], school: [1, 3], date: [2, 4],
+  party: [3, 4], wedding: [4, 4], home_casual: [1, 2], travel: [1, 2], workout: [1, 1],
+};
+
+/** Below this an outfit is too thin for the weather: a T-shirt with light trousers is 1, with a jacket and jeans 2.5. */
+export const MIN_WARMTH: Partial<Record<Weather, number>> = { cool: 1.5, cold: 2.5 };
+
+/** Two pieces of the same kind this close in red, green and blue look alike. Black to charcoal or navy is over 40. */
+export const SAME_COLOR = 28;
+
+/** Pairs of shoes this close in value take turns. One step of formality is 1.3, so an unfit pair never gets one. */
+export const SHOE_TURNS = 0.4;
