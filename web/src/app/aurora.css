@@ -696,3 +696,25 @@ input[type="file"]::file-selector-button { margin-right:12px; padding:7px 14px; 
 .guide-footer .form-error { color:#9a3551; }
 html[data-theme="dark"] .guide-footer .form-error { color:#ffafbf; }
 @media (max-width:760px) { .backup-guide .guide-body { padding:22px 18px 16px; } .guide-footer { padding:14px 18px 18px; } }
+
+/* Top and bottom table. --page is the color behind the dots, for the column that stays in place */
+.pair-grid { --page:#f7f7f7; }
+html[data-theme="dark"] .pair-grid { --page:#121212; }
+.pair-scroll { overflow-x:auto; margin-inline:-8px; padding:0 8px 16px; }
+.pair-scroll:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.pair-grid { border-collapse:separate; border-spacing:10px; margin:-10px; }
+.pair-grid :is(th,td) { width:132px; min-width:132px; max-width:132px; padding:0; vertical-align:top; text-align:left; font-weight:400; }
+.pair-grid th .look-tile { width:72px; aspect-ratio:1; border-radius:12px; }
+.pair-grid :is(thead td,tbody th) { position:sticky; left:-8px; z-index:1; background:var(--page); box-shadow:0 0 0 10px var(--page); }
+.pair-name { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; margin-top:8px; font-size:13px; font-weight:650; line-height:1.35; overflow-wrap:anywhere; }
+.pair-count { display:block; margin-top:3px; color:var(--muted); font-size:12px; }
+.pair-cell { display:block; width:100%; overflow:hidden; padding:0 0 9px; border:0; border-radius:14px; background:var(--field); color:var(--ink); text-align:center; font-size:12px; font-weight:600; cursor:pointer; transition:background-color .28s ease; }
+.pair-cell:hover { background:var(--field-hover); }
+.pair-cell:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.pair-cell > span { display:block; margin-top:8px; }
+.pair-cell :is(.look-flat,.look-board) { aspect-ratio:1; padding:10px; }
+.pair-cell[data-tier="0"] { background:var(--ink); color:var(--bg); }
+.pair-cell[data-tier="2"] :is(.look-flat,.look-board) { opacity:.6; }
+.pair-none { display:grid; place-items:center; height:100%; min-height:160px; color:var(--muted); font-size:12px; }
+@media (max-width:760px) { .pair-grid :is(th,td) { width:104px; min-width:104px; max-width:104px; } .pair-grid th .look-tile { width:56px; } }
+@media (forced-colors:active) { .pair-cell { border:1px solid CanvasText; } }
