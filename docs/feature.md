@@ -211,13 +211,15 @@ Scorers: `score_occasion_formality`, `score_body_shape_advice`, `score_season_ad
 
 ## vision-tagging-eval — How Well Qwen3-VL Reads Clothing Photos
 
-Decides whether the team's model may fill in the closet form. No user interface yet, and **no result yet**: the photos and the model weights are still missing.
+Decides whether the team's model may fill in the closet form. No user interface yet, and **no score yet**: labelled photos are still missing.
 
 - `src/outfitmatch/stylist/vision_eval.py`: the prompt, strict reading of the answer (values outside `vocab.py` count as wrong) and the scores for category, formality and main color with a 95% range. Targets: category 90%, formality 75%.
 - `scripts/stylist/eval_vision_tagging.py sheet` picks about 100 catalog photos spread over the categories. The catalog's own values are only suggestions: they come from product titles, so a person has to check each row.
 - `... run --model <name> --base-url <url>` asks any OpenAI-compatible server (Ollama on this computer, or vLLM for the LoRA) and writes `data/eval/vision_tagging/report_<name>.json`. The folder is not tracked by Git.
 
-Tests: `tests/test_vision_eval.py`. Commit: pending
+Trial run on 2026-12-26 (not a score): base `qwen3-vl:8b-instruct-q4_K_M` in Ollama on a laptop with 4 GB of graphics memory and 16 GB of RAM. Four simple drawings (bag, trousers, dress, top) all came back as valid JSON with the expected category and color. The first took 45 s including loading, the others 12 to 15 s. About a quarter of the model fitted on the graphics card, and free RAM fell to 0.8 GB, so close other programs before a long run. The LoRA has not been tried.
+
+Tests: `tests/test_vision_eval.py`. Commit: `8d77174`
 
 ---
 
