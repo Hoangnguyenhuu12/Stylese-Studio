@@ -10,7 +10,7 @@ function fileName() {
 }
 
 /** Save the closet to a file, or add the items from such a file. */
-export function ClosetBackup({ itemCount, folderCount, language }: { itemCount: number; folderCount: number; language: "vi" | "en" }) {
+export function ClosetBackup({ itemCount, otherCount, language }: { itemCount: number; otherCount: number; language: "vi" | "en" }) {
   const vi = language === "vi";
   const fileRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<BackupMode | null>(null);
@@ -41,10 +41,10 @@ export function ClosetBackup({ itemCount, folderCount, language }: { itemCount: 
     setBusy(true);
     setMessage(null);
     try {
-      const { added, existing, unreadable, photosLost, looks, wears, hidden, ratings, pins } = await importCloset(file);
+      const { added, existing, unreadable, photosLost, looks, wears, hidden, ratings, pins, wishes, plans, shop } = await importCloset(file);
       const parts = vi
-        ? [`Đã thêm ${added} món.`, existing && `${existing} món đã có sẵn nên được giữ nguyên.`, unreadable && `${unreadable} món trong file bị hỏng nên bỏ qua.`, photosLost && `${photosLost} ảnh không đọc được.`, looks && `Thêm ${looks} bộ đã lưu.`, wears && `Thêm ${wears} ngày trong nhật ký mặc.`, hidden && `Thêm ${hidden} bộ đã ẩn.`, ratings && `Thêm ${ratings} lượt chấm.`, pins && `Thêm ${pins} ảnh cảm hứng.`]
-        : [`Added ${added}.`, existing && `${existing} already in your closet, left unchanged.`, unreadable && `${unreadable} damaged, skipped.`, photosLost && `${photosLost} photos could not be read.`, looks && `Saved outfits added: ${looks}.`, wears && `Days of wear log added: ${wears}.`, hidden && `Hidden outfits added: ${hidden}.`, ratings && `Ratings added: ${ratings}.`, pins && `Inspiration pictures added: ${pins}.`];
+        ? [`Đã thêm ${added} món.`, existing && `${existing} món đã có sẵn nên được giữ nguyên.`, unreadable && `${unreadable} món trong file bị hỏng nên bỏ qua.`, photosLost && `${photosLost} ảnh không đọc được.`, looks && `Thêm ${looks} bộ đã lưu.`, wears && `Thêm ${wears} ngày trong nhật ký mặc.`, hidden && `Thêm ${hidden} bộ đã ẩn.`, ratings && `Thêm ${ratings} lượt chấm.`, pins && `Thêm ${pins} ảnh cảm hứng.`, plans && `Thêm ${plans} kế hoạch.`, (wishes || shop) && `Thêm ${wishes + shop} món cần mua.`]
+        : [`Added ${added}.`, existing && `${existing} already in your closet, left unchanged.`, unreadable && `${unreadable} damaged, skipped.`, photosLost && `${photosLost} photos could not be read.`, looks && `Saved outfits added: ${looks}.`, wears && `Days of wear log added: ${wears}.`, hidden && `Hidden outfits added: ${hidden}.`, ratings && `Ratings added: ${ratings}.`, pins && `Inspiration pictures added: ${pins}.`, plans && `Plans added: ${plans}.`, (wishes || shop) && `Things to buy added: ${wishes + shop}.`];
       setMessage({ text: parts.filter(Boolean).join(" ") });
     } catch (error) {
       setMessage({
@@ -63,7 +63,7 @@ export function ClosetBackup({ itemCount, folderCount, language }: { itemCount: 
   return <section className="closet-backup" aria-labelledby="backup-heading">
     <div><h2 id="backup-heading">{vi ? "Sao lưu tủ đồ" : "Back up your closet"}</h2><p>{vi ? "Xóa dữ liệu trình duyệt sẽ làm mất tủ đồ. Xuất ra file để cất giữ hoặc chuyển sang thiết bị khác. Khi nhập, món đang có được giữ nguyên." : "Clearing browser data erases your closet. Export a file to keep or to move to another device. Importing leaves your current items unchanged."}</p></div>
     <div className="closet-actions">
-      <button type="button" className="glass-button" aria-haspopup="dialog" disabled={busy || itemCount + folderCount === 0} onClick={() => open("export")}>{vi ? "Xuất tủ đồ" : "Export closet"}</button>
+      <button type="button" className="glass-button" aria-haspopup="dialog" disabled={busy || itemCount + otherCount === 0} onClick={() => open("export")}>{vi ? "Xuất tủ đồ" : "Export closet"}</button>
       <button type="button" className="glass-button" aria-haspopup="dialog" disabled={busy} onClick={() => open("import")}>{vi ? "Nhập tủ đồ" : "Import closet"}</button>
       <input ref={fileRef} type="file" accept=".json,application/json" hidden aria-label={vi ? "Chọn file sao lưu" : "Choose a backup file"} onChange={(e) => restore(e.target)} />
     </div>

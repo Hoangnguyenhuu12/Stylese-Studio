@@ -1,6 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
-import { addFolder, categories, categoryLabel, photoOf, removeFolder, removeItem, renameFolder, restoreItem, searchItems, updateItem, useClosetState, type ClosetCategory, type ClosetItem, type RemovedItem } from "@/lib/closet";
+import { sampleDrafts } from "@/lib/sample-closet";
+import { addFolder, addSample, categories, categoryLabel, photoOf, removeFolder, removeItem, removeSample, renameFolder, restoreItem, SAMPLE_PREFIX, searchItems, updateItem, useClosetState, type ClosetCategory, type ClosetItem, type RemovedItem } from "@/lib/closet";
 import { usePreferences } from "../components/preferences";
 import GlassFolder from "@/components/ui/glass-folder-cards";
 import { ClosetBackup } from "./backup";
@@ -14,7 +16,7 @@ import { UndoRemove } from "./undo-remove";
 
 const UNSORTED = "unsorted";
 export default function ClosetPage() {
-  const { status, items, folders, legacyFailed } = useClosetState();
+  const { status, items, folders, legacyFailed, wishes, plans, shop } = useClosetState();
   const { language, theme } = usePreferences();
   const vi = language === "vi";
   const [active, setActive] = useState<string | null>(null);
@@ -33,6 +35,7 @@ export default function ClosetPage() {
   const selected = active === UNSORTED ? unsorted : items.filter(item => item.folderId === active);
   const activeFolder = folders.find(folder => folder.id === active);
   const editedItem = items.find(item => item.id === itemForm);
+  const hasSample = items.some(item => item.id.startsWith(SAMPLE_PREFIX));
   const searching = Boolean(query.trim() || category);
   const results = searching ? searchItems(items, folders, query, category) : [];
 
@@ -95,6 +98,12 @@ export default function ClosetPage() {
     clearSearch();
     setActive(folderId || UNSORTED);
   }
+  function trySample() {
+    return attempt(() => addSample(vi ? "Tủ đồ mẫu" : "Sample closet", sampleDrafts(language)), vi ? "Chưa thêm được tủ đồ mẫu. Hãy thử lại." : "Could not add the sample closet. Try again.");
+  }
+  async function dropSample() {
+    if (await attempt(removeSample, vi ? "Chưa xóa được đồ mẫu. Hãy thử lại." : "Could not remove the sample items. Try again.")) { setActive(null); setItemForm(null); }
+  }
   function clearSearch() { setQuery(""); setCategory(""); }
 
   function folderCard(id: string, title: string, entries: ClosetItem[]) {
@@ -127,12 +136,14 @@ export default function ClosetPage() {
   return <main className="site-shell"><div className="workspace closet-workspace">
     <div className="workspace-heading">{heading}<div className="closet-actions"><button className="glass-button" type="button" aria-expanded={showFolderForm} onClick={() => { setEditingFolder(null); setFolderName(""); setShowFolderForm(!showFolderForm); setError(""); }}>{vi ? "+ Tạo thư mục" : "+ New folder"}</button><button className="glass-primary" type="button" aria-expanded={itemForm === "new"} onClick={() => { setItemForm(itemForm === "new" ? null : "new"); setError(""); }}>{vi ? "+ Thêm món đồ" : "+ Add an item"}</button></div></div>
     <ClosetTabs language={language} />
-    <p className="storage-note">{vi ? "Tủ đồ và hình ảnh được lưu trên trình duyệt của thiết bị này, chưa đồng bộ sang thiết bị khác." : "Your closet and images are stored in this browser, not synced across devices."}</p>
+    <p className="storage-note">{vi ? "Tủ đồ và hình ảnh được lưu trên trình duyệt của thiết bị này, chưa đồng bộ sang thiết bị khác." : "Your closet and images are stored in this browser, not synced across devices."} <Link href="/closet/guide" className="inline-action">{vi ? "Cách dùng tủ đồ" : "How to use your closet"}</Link></p>
     {legacyFailed && <p className="form-error" role="alert">{vi ? "Chưa chuyển được đồ đã lưu trước đây. Dữ liệu cũ vẫn còn trên thiết bị, trang sẽ thử lại khi bạn tải lại." : "Items saved earlier could not be moved yet. The old data is still on this device, and reloading tries again."}</p>}
     {showFolderForm && <form className="glass-panel closet-form folder-form" aria-label={vi ? "Thông tin thư mục" : "Folder details"} onSubmit={saveFolder}><label>{vi ? "Tên thư mục" : "Folder name"}<input autoFocus className="form-input" value={folderName} onChange={e => setFolderName(e.target.value)} maxLength={60} required placeholder={vi ? "Ví dụ: Áo thun" : "e.g. T-shirts"}/></label><div className="closet-actions"><button className="glass-primary" type="submit">{vi ? "Lưu thư mục" : "Save folder"}</button><button className="glass-button" type="button" onClick={() => { setShowFolderForm(false); setEditingFolder(null); }}>{vi ? "Hủy" : "Cancel"}</button></div></form>}
     {(itemForm === "new" || editedItem) && <ItemForm key={itemForm} item={editedItem} folders={folders} defaultFolderId={active ?? undefined} language={language} onSaved={itemSaved} onCancel={closeItemForm} />}
     <PhotoUploader folders={folders} defaultFolderId={active ?? undefined} language={language} onSaved={photosSaved} />
     {error && <p className="form-error" role="alert">{error}</p>}
+    {items.length === 0 && <div className="sample-note"><div><h2>{vi ? "Muốn xem thử trước?" : "Want to look around first?"}</h2><p>{vi ? "Mở một tủ đồ mẫu có sẵn áo, quần, giày và phụ kiện để thử phối đồ, lên kế hoạch. Bạn xóa được đồ mẫu bất cứ lúc nào." : "Open a sample closet with clothes, shoes and accessories to try outfits and plans. You can remove it at any time."}</p></div><button type="button" className="glass-primary" onClick={trySample}>{vi ? "Thử tủ đồ mẫu" : "Try the sample closet"}</button></div>}
+    {hasSample && <div className="sample-note" role="status"><div><h2>{vi ? "Bạn đang có đồ mẫu trong tủ" : "Your closet has sample items"}</h2><p>{vi ? "Khi thêm đồ của mình, hãy xóa đồ mẫu để gợi ý chỉ dùng món bạn có. Đồ của bạn được giữ nguyên." : "When you add your own clothes, remove the samples so outfits only use what you own. Your own items stay."}</p></div><div className="closet-actions"><Link href="/closet/outfits" className="glass-primary">{vi ? "Xem bộ đồ" : "See outfits"}</Link><button type="button" className="glass-button" onClick={dropSample}>{vi ? "Xóa đồ mẫu" : "Remove samples"}</button></div></div>}
     {items.length > 0 && <div className="closet-search" role="search">
       <label>{vi ? "Tìm trong tủ đồ" : "Search your closet"}<input type="search" className="form-input" value={query} onChange={e => setQuery(e.target.value)} placeholder={vi ? "Tên, màu, loại hoặc thư mục" : "Name, color, type or folder"} /></label>
       <label>{vi ? "Loại" : "Category"}<select className="form-input" value={category} onChange={e => setCategory(e.target.value as ClosetCategory | "")}><option value="">{vi ? "Tất cả" : "All"}</option>{(Object.keys(categories) as ClosetCategory[]).map(value => <option key={value} value={value}>{categoryLabel(value, language)}</option>)}</select></label>
@@ -150,6 +161,6 @@ export default function ClosetPage() {
       </section>}
     </>}
     <UndoRemove removed={removed} language={language} onUndo={undoRemove} onDone={() => setRemoved([])} />
-    <ClosetBackup itemCount={items.length} folderCount={folders.length} language={language} />
+    <ClosetBackup itemCount={items.length} otherCount={folders.length + wishes.length + plans.length + shop.length} language={language} />
   </div></main>;
 }

@@ -3,8 +3,9 @@ import { isNearBlack } from "@/lib/wardrobe/flat-lay";
 import type { Piece } from "@/lib/wardrobe/types";
 
 type Shape = [width: number, height: number, path: string];
-const SHAPES: Record<Piece["category"] | "skirt" | "shorts" | "watch" | "bag", Shape> = {
+const SHAPES: Record<Piece["category"] | "longTop" | "skirt" | "shorts" | "watch" | "bag", Shape> = {
   top: [100, 100, "M34 6Q50 18 66 6L82 12L99 38L84 47L78 40V94H22V40L16 47L1 38L18 12Z"],
+  longTop: [95, 100, "M34 6Q48 18 62 6L78 12L94 78L80 82L73 44V96H22V44L15 82L1 78L15 12Z"],
   bottom: [60, 100, "M12 2H48L59 98H35L30 34L25 98H1Z"],
   skirt: [150, 158, "M46 4H104L144 146Q75 162 6 146Z"],
   shorts: [80, 64, "M14 2H66L78 60H45L40 30L35 60H2Z"],
@@ -21,6 +22,7 @@ function shapeOf(piece: Piece): Shape {
     if (/váy|vay|skirt/i.test(piece.name.normalize("NFC"))) return SHAPES.skirt;
     if (piece.short) return SHAPES.shorts;
   }
+  if (piece.category === "top" && (piece.warmth > 1 || (piece.open && !/ngắn tay|short.sleeve/i.test(piece.name.normalize("NFC"))))) return SHAPES.longTop;
   if (piece.kind === "watch" || piece.kind === "bag") return SHAPES[piece.kind];
   return SHAPES[piece.category];
 }

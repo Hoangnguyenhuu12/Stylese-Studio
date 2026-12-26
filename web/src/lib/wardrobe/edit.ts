@@ -1,7 +1,10 @@
 /** Changing single pieces of an outfit by hand. The user's choice always stands; nothing is rejected. */
+import { pickAccessories } from "./accessories";
+import { toneReader } from "./color";
 import { combine } from "./combine";
 import { buildLooks } from "./diversify";
 import { assignSlots, canCover, coreKey, slotPieces } from "./slots";
+import { CONTEXT_TARGETS } from "./tuning";
 import type { Look, MatchRequest, Piece, Slots } from "./types";
 
 export type EditSlot = "top" | "bottom" | "dress" | "layer" | "shoes" | "extras";
@@ -63,6 +66,23 @@ export function slotOptions(slots: Slots, slot: EditSlot, pieces: Piece[], reque
 export function shuffleLook(current: Slots, seen: string[], pieces: Piece[], request: MatchRequest, hidden: ReadonlySet<string>): Look | null {
   const others = buildLooks(pieces, request).filter((look) => look.key !== coreKey(current) && !hidden.has(look.key));
   return others.find((look) => !seen.includes(look.key)) ?? others[0] ?? null;
+}
+
+/** Another set of accessories for the same clothes. Null when the closet has no other set. */
+export function restackExtras(slots: Slots, pieces: Piece[], { context, weather }: MatchRequest): Slots | null {
+  const base = slots.dress ?? slots.top;
+  if (!base) return null;
+  const accessories = pieces.filter((piece) => piece.category === "accessory" && !piece.inWash);
+  const name = (extras: Piece[]) => extras.map((piece) => piece.id).sort().join("|");
+  const sets = new Map<string, Piece[]>();
+  // Wearing none is one of the sets too, but "Take all off" does that.
+  for (let turn = 0; turn < 60; turn++) {
+    const extras = [...new Set(pickAccessories(base, slots.dress ? null : slots.bottom, accessories, { ...CONTEXT_TARGETS[context], workout: false, weather, tone: toneReader(), turn }))];
+    if (extras.length) sets.set(name(extras), extras);
+  }
+  const names = [...sets.keys()].sort(), current = name(slots.extras);
+  const next = names[(names.indexOf(current) + 1) % names.length];
+  return next === undefined || next === current ? null : { ...slots, extras: sets.get(next)! };
 }
 
 /** Rebuild an outfit from stored ids. `missing` counts items no longer in the closet. */

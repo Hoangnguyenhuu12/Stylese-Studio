@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useClosetState, type PhotoRef } from "@/lib/closet";
-import { inSlot, shuffleLook, slotOptions, togglePiece, type EditSlot } from "@/lib/wardrobe/edit";
+import { inSlot, restackExtras, shuffleLook, slotOptions, togglePiece, type EditSlot } from "@/lib/wardrobe/edit";
 import { explainLook } from "@/lib/wardrobe/explain";
 import { coreKey, isWhole, slotPieces } from "@/lib/wardrobe/slots";
 import type { Piece, Slots, WardrobeContext, Weather } from "@/lib/wardrobe/types";
@@ -36,6 +36,10 @@ export function LookEditor({ initial, pieces, photos, context, weather, language
 
   function edit(next: Slots) { setSlots(next); setStuck(false); }
   function toggleLock(id: string) { setLocked(keep.includes(id) ? keep.filter((other) => other !== id) : [...keep, id]); setStuck(false); }
+  function restack() {
+    const next = restackExtras(slots, pieces, { context, weather });
+    if (next) edit(next);
+  }
   function shuffle() {
     const shown = [...seen, coreKey(slots)];
     const next = shuffleLook(slots, shown, pieces, { context, weather, keep, worn: recentWear(wears, localDate()) }, new Set(hidden.map((look) => look.id)));
@@ -62,7 +66,9 @@ export function LookEditor({ initial, pieces, photos, context, weather, language
         <div className="editor-slots">{rows.map(({ slot, label, options }) => {
           const current = inSlot(slots, slot);
           const shown = options.filter((piece) => slot !== "layer" || piece !== slots.top);
-          return shown.length > 0 && <div key={slot} role="group" aria-label={label[language]}><h3>{label[language]}</h3><div className="keep-strip">{shown.map((piece) => <button key={piece.id} type="button" className="keep-item" aria-pressed={current.includes(piece)} onClick={() => edit(togglePiece(slots, slot, piece))}><span className="look-tile"><ClosetImage {...photos.get(piece.id)} alt="" fallback={<PieceGlyph piece={piece} />} /></span><span>{piece.name}{piece.inWash && (vi ? " (đang giặt)" : " (in the wash)")}</span></button>)}</div></div>;
+          return shown.length > 0 && <div key={slot} role="group" aria-label={label[language]}><h3>{label[language]}</h3>
+            {slot === "extras" && isWhole(slots) && <div className="look-actions"><button type="button" className="look-action" disabled={!restackExtras(slots, pieces, { context, weather })} onClick={restack}>{vi ? "Đổi bộ phụ kiện" : "Try another set"}</button><button type="button" className="look-action" disabled={!slots.extras.length} onClick={() => edit({ ...slots, extras: [] })}>{vi ? "Bỏ hết" : "Take all off"}</button></div>}
+            <div className="keep-strip">{shown.map((piece) => <button key={piece.id} type="button" className="keep-item" aria-pressed={current.includes(piece)} onClick={() => edit(togglePiece(slots, slot, piece))}><span className="look-tile"><ClosetImage {...photos.get(piece.id)} alt="" fallback={<PieceGlyph piece={piece} />} /></span><span>{piece.name}{piece.inWash && (vi ? " (đang giặt)" : " (in the wash)")}</span></button>)}</div></div>;
         })}</div>
       </div>
     </div>

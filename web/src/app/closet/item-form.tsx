@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { addItem, categories, categoryLabel, isStorageFull, photoOf, readImage, updateItem, type ClosetCategory, type ClosetFolder, type ClosetItem } from "@/lib/closet";
+import { addItem, addWish, categories, categoryLabel, isStorageFull, photoOf, readImage, updateItem, updateWish, webAddress, type ClosetCategory, type ClosetFolder, type ClosetItem, type WishItem } from "@/lib/closet";
 import { cutPhoto, shrinkImage } from "@/lib/image";
 import { colorName } from "@/lib/photo-details";
 import { guessAttributes, namesColor } from "@/lib/wardrobe/attributes";
@@ -20,11 +20,13 @@ type Props = {
   folders: ClosetFolder[];
   defaultFolderId?: string;
   language: "vi" | "en";
+  /** The item is something to buy, not something owned. */
+  wish?: boolean;
   onSaved: (folderId: string | undefined) => void;
   onCancel: () => void;
 };
 
-export function ItemForm({ item, folders, defaultFolderId, language, onSaved, onCancel }: Props) {
+export function ItemForm({ item, folders, defaultFolderId, language, wish = false, onSaved, onCancel }: Props) {
   const vi = language === "vi";
   const known = (id?: string) => (folders.some((folder) => folder.id === id) ? id! : "");
   const [name, setName] = useState(item?.name ?? "");
@@ -42,6 +44,8 @@ export function ItemForm({ item, folders, defaultFolderId, language, onSaved, on
   const [warmth, setWarmth] = useState(item?.warmth);
   const [colorHex, setColorHex] = useState(item?.colorHex);
   const [wearableOpen, setWearableOpen] = useState(item?.wearableOpen);
+  const [price, setPrice] = useState((item as WishItem | undefined)?.priceVnd?.toString() ?? "");
+  const [url, setUrl] = useState((item as WishItem | undefined)?.url ?? "");
   const [inWash, setInWash] = useState(item?.inWash ?? false);
   const guess = guessAttributes({ name, category, color });
   const label = ([viLabel, enLabel]: [string, string]) => (vi ? viLabel : enLabel);
@@ -103,11 +107,14 @@ export function ItemForm({ item, folders, defaultFolderId, language, onSaved, on
     event.preventDefault();
     if (!name.trim() || saving || preparing) return;
     const draft = { name: name.trim(), category, color: color.trim() || (fromPhoto ? colorName(fromPhoto, language) : ""), folderId: known(folderId) || undefined, formality, warmth, colorHex: colorHex ?? fromPhoto, wearableOpen: category === "top" ? wearableOpen : undefined, inWash: inWash || undefined };
+    if (wish && url.trim() && !webAddress(url)) { setError(vi ? "Link cần bắt đầu bằng https://" : "The link must start with https://"); return; }
+    const details = wish ? { ...draft, priceVnd: Number(price) || undefined, url: webAddress(url) } : draft;
+    const [add, update] = wish ? [addWish, updateWish] : [addItem, updateItem];
     setSaving(true);
     setError("");
     try {
-      if (item) await updateItem(item.id, draft, dropping ? null : photo && (cut ?? photo.original), cut ? photo?.original : undefined);
-      else await addItem(draft, photo && (cut ?? photo.original), cut ? photo?.original : undefined);
+      if (item) await update(item.id, details, dropping ? null : photo && (cut ?? photo.original), cut ? photo?.original : undefined);
+      else await add(details, photo && (cut ?? photo.original), cut ? photo?.original : undefined);
       onSaved(draft.folderId);
     } catch (cause) {
       setError(isStorageFull(cause)
@@ -117,15 +124,17 @@ export function ItemForm({ item, folders, defaultFolderId, language, onSaved, on
     }
   }
 
-  const title = item ? (vi ? "Sửa món đồ" : "Edit item") : (vi ? "Thêm vào tủ đồ" : "Add to your closet");
+  const title = wish && !item ? (vi ? "Món bạn đang cân nhắc" : "Something you might buy") : item ? (vi ? "Sửa món đồ" : "Edit item") : (vi ? "Thêm vào tủ đồ" : "Add to your closet");
   return <form className="glass-panel closet-form" aria-label={title} onSubmit={save}>
-    <div className="form-heading"><div><h2>{title}</h2><p>{item ? item.name : (vi ? "Chọn thư mục để cất món đồ này nhé." : "Choose a folder for your piece.")}</p></div></div>
+    <div className="form-heading"><div><h2>{title}</h2><p>{item ? item.name : wish ? (vi ? "Dùng ảnh cửa hàng hoặc ảnh chụp màn hình đều được. Món này chưa vào tủ đồ cho tới khi bạn mua." : "A store photo or a screenshot works. It stays out of your closet until you buy it.") : (vi ? "Chọn thư mục để cất món đồ này nhé." : "Choose a folder for your piece.")}</p></div></div>
     <div className="form-grid">
       <label>{vi ? "Tên món đồ" : "Item name"}<input autoFocus className="form-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required placeholder={vi ? "Ví dụ: Áo sơ mi trắng" : "e.g. White shirt"} /></label>
-      <label>{vi ? "Thư mục" : "Folder"}<select className="form-input" value={folderId} onChange={(e) => setFolderId(e.target.value)}><option value="">{vi ? "Chưa phân loại" : "Unsorted"}</option>{folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label>
+      {!wish && <label>{vi ? "Thư mục" : "Folder"}<select className="form-input" value={folderId} onChange={(e) => setFolderId(e.target.value)}><option value="">{vi ? "Chưa phân loại" : "Unsorted"}</option>{folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label>}
       <label>{vi ? "Loại" : "Category"}<select className="form-input" value={category} onChange={(e) => setCategory(e.target.value as ClosetCategory)}>{(Object.keys(categories) as ClosetCategory[]).map((value) => <option key={value} value={value}>{categoryLabel(value, language)}</option>)}</select></label>
       <label>{vi ? "Màu sắc (tùy chọn)" : "Color (optional)"}<input className="form-input" value={color} onChange={(e) => setColor(e.target.value)} maxLength={60} placeholder={fromPhoto && `${vi ? "Từ ảnh" : "From photo"}: ${colorName(fromPhoto, language)}`} /></label>
       <label>{item?.imageId ? (vi ? "Đổi hình ảnh" : "Replace image") : (vi ? "Hình ảnh (tùy chọn)" : "Image (optional)")}<input className="form-input" type="file" accept="image/*" onChange={(e) => selectImage(e.target)} /></label>
+      {wish && <label>{vi ? "Giá, đồng (tùy chọn)" : "Price in VND (optional)"}<input className="form-input" type="number" inputMode="numeric" min={0} step={1000} value={price} onChange={(e) => setPrice(e.target.value)} /></label>}
+      {wish && <label>{vi ? "Link sản phẩm (tùy chọn)" : "Product link (optional)"}<input className="form-input" type="url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} placeholder="https://" /></label>}
       {hasPhoto && <div className="photo-preview">
         <div className="closet-image">{photo ? <BlobImage blob={cut ?? photo.original} alt={vi ? "Ảnh sẽ lưu" : "Photo to be saved"} className={cut ? "is-cutout" : undefined} /> : item && <ClosetImage {...photoOf(item)} alt={vi ? "Ảnh hiện tại" : "Current image"} fallback="…" />}</div>
         <div className="photo-options">
@@ -145,7 +154,7 @@ export function ItemForm({ item, folders, defaultFolderId, language, onSaved, on
         <div className="match-color"><label>{vi ? "Màu để phối" : "Matching color"}{colorHex ? "" : fromPhoto ? (vi ? " (từ ảnh)" : " (from the photo)") : vi ? " (tự đoán)" : " (guessed)"}<input type="color" value={shownHex} onChange={(e) => setColorHex(e.target.value)} /></label>{colorHex && <button type="button" className="glass-button" onClick={() => setColorHex(undefined)}>{vi ? "Dùng màu tự đoán" : "Use the guess"}</button>}</div>
         <div className="match-checks">
           {category === "top" && <label className="check-label"><input type="checkbox" checked={wearableOpen ?? guess.wearableOpen} onChange={(e) => setWearableOpen(e.target.checked === guess.wearableOpen ? undefined : e.target.checked)} />{vi ? "Mặc mở như áo khoác được" : "Can be worn open over another top"}</label>}
-          <label className="check-label"><input type="checkbox" checked={inWash} onChange={(e) => setInWash(e.target.checked)} />{vi ? "Đang giặt, chưa mặc được" : "In the wash"}</label>
+          {!wish && <label className="check-label"><input type="checkbox" checked={inWash} onChange={(e) => setInWash(e.target.checked)} />{vi ? "Đang giặt, chưa mặc được" : "In the wash"}</label>}
         </div>
       </div>
     </details>

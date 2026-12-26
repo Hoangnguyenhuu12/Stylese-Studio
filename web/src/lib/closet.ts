@@ -4,17 +4,17 @@ import { useSyncExternalStore } from "react";
 import { pictureRatio } from "./image";
 import * as db from "./closet-db";
 import type { Rating } from "./wardrobe/rating";
-import type { ClosetCategory, ClosetData, ClosetDraft, ClosetFolder, ClosetItem, Pin, RemovedItem, RemovedPin, SavedLook, WearLog } from "./closet-db";
+import type { ClosetCategory, ClosetData, ClosetDraft, ClosetFolder, ClosetItem, Pin, Plan, PlanDay, RemovedItem, RemovedPin, SavedLook, ShopNote, WearLog, WishDraft, WishItem } from "./closet-db";
 
-export type { ClosetCategory, ClosetDraft, ClosetFolder, ClosetItem, Pin, RemovedItem, RemovedPin, SavedLook, WearLog };
-export { exportCloset, readImage } from "./closet-db";
+export type { ClosetCategory, ClosetDraft, ClosetFolder, ClosetItem, Pin, Plan, PlanDay, RemovedItem, RemovedPin, SavedLook, ShopNote, WearLog, WishDraft, WishItem };
+export { exportCloset, readImage, SAMPLE_PREFIX, webAddress } from "./closet-db";
 
 export const categories: Record<ClosetCategory, string> = { top: "Áo", bottom: "Quần / chân váy", dress: "Váy liền", outerwear: "Áo khoác", shoes: "Giày", accessory: "Phụ kiện" };
 const englishCategories: Record<ClosetCategory, string> = { top: "Tops", bottom: "Bottoms", dress: "Dresses", outerwear: "Outerwear", shoes: "Shoes", accessory: "Accessories" };
 export function categoryLabel(category: ClosetCategory, language: "vi" | "en") { return (language === "vi" ? categories : englishCategories)[category] || category; }
 
 export type ClosetState = ClosetData & { status: "loading" | "ready" | "error"; legacyFailed: boolean };
-const INITIAL: ClosetState = { status: "loading", items: [], folders: [], looks: [], wears: [], hidden: [], ratings: [], pins: [], legacyFailed: false };
+const INITIAL: ClosetState = { status: "loading", items: [], folders: [], looks: [], wears: [], hidden: [], ratings: [], pins: [], wishes: [], plans: [], shop: [], legacyFailed: false };
 
 let state = INITIAL;
 let started = false;
@@ -83,6 +83,22 @@ export async function addItem(draft: ClosetDraft, image?: Blob, original?: Blob)
   keepStorage();
   return commit(db.addItem({ ...draft, aspectRatio: image && (await pictureRatio(image)) }, image, original));
 }
+export async function addWish(draft: WishDraft, image?: Blob, original?: Blob) {
+  keepStorage();
+  return commit(db.addItem({ ...draft, aspectRatio: image && (await pictureRatio(image)) }, image, original, "wishes"));
+}
+export async function updateWish(id: string, patch: Partial<WishDraft>, image?: Blob | null, original?: Blob) {
+  const change = image === undefined ? patch : { ...patch, aspectRatio: image ? await pictureRatio(image) : undefined };
+  return commit(db.updateItem(id, change, image, original, "wishes"));
+}
+export const removeWish = (id: string) => commit(db.removeItem(id, "wishes"));
+export const restoreWish = (removed: RemovedItem) => commit(db.restoreItem(removed, "wishes"));
+export const buyWish = (id: string) => commit(db.buyWish(id));
+export const savePlan = (plan: Plan) => commit(db.savePlan(plan));
+export const removePlan = (id: string) => commit(db.removePlan(id));
+export const saveShopNote = (note: ShopNote) => commit(db.saveShopNote(note));
+export const addSample = (folderName: string, drafts: ClosetDraft[]) => commit(db.addSample(folderName, drafts));
+export const removeSample = () => commit(db.removeSample());
 export function importCloset(file: Blob) { keepStorage(); return commit(db.importCloset(file)); }
 export async function updateItem(id: string, patch: Partial<ClosetDraft>, image?: Blob | null, original?: Blob) {
   // An undefined image keeps the photo, so its shape stays too.

@@ -267,6 +267,21 @@ Tests: `web/src/lib/closet.test.ts`, `web/src/lib/wardrobe/*.test.ts`, including
 
 ---
 
+## web-closet-plan-shopping — Plans, Shopping List, Sample Closet and Guide
+
+Four parts of the closet that work from rules only, on the device, with no AI and no store catalog.
+
+- Plans (`/closet/plan`, `wardrobe/planner.ts`): an outfit for each of 1–14 days. A trip reuses pieces to pack light; days at home vary them and avoid what was worn lately. The user sets the weather and what each day is for, can swap or edit any day, and ticks off a packing list for trips. Days without an outfit and repeated outfits are reported.
+- To buy (`/closet/shopping`): an item the user is considering is tried against the closet (`wardrobe/worth.ts`): estimated new outfits, close matches already owned, occasions it opens, three example outfits. "I bought it" moves it to the closet. The list below gathers what upcoming plans lack, 15 common basics ranked by the outfits they would add (`wardrobe/gaps.ts`), and entries typed by hand. The basics are worked out one at a time so the page stays responsive.
+- Sample closet (`lib/sample-closet.ts`): 23 made-up items without photos, offered while the closet is empty. Their ids start with `sample-`, so removing them leaves the user's own items alone.
+- Guide (`/closet/guide`): steps and common questions.
+- The outfit editor can try another set of accessories or take them all off. Home shows today's planned outfit before a new suggestion.
+- Stores `wishes`, `plans` and `shop` (database version 6) are part of the backup file.
+
+Not included: real products, prices and sizes from the catalog, and AI opinions. Tests: `web/src/lib/wardrobe/{planner,worth}.test.ts`, `web/src/lib/closet.test.ts`. Commit: pending
+
+---
+
 ## web-closet-cutout — Background Removal for Closet Photos
 
 Adding a photo removes its background in the browser; nothing is uploaded and no model is downloaded. The item form previews the result, and a checkbox switches back to the photo. Photos already in the closet can be cut out by editing the item.

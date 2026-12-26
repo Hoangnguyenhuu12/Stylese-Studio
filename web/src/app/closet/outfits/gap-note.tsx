@@ -1,9 +1,11 @@
 import Link from "next/link";
-import type { Gap, Need } from "@/lib/wardrobe/fit";
+import type { Gap } from "@/lib/wardrobe/fit";
+import type { PlanNeed } from "@/lib/wardrobe/planner";
 import type { WardrobeContext, Weather } from "@/lib/wardrobe/types";
 import { CONTEXT_LABELS, WEATHER_LABELS, type Label, type Language } from "./labels";
 
-const NEEDS: Record<Need, Label> = {
+export const NEEDS: Record<PlanNeed, Label> = {
+  shoes: { vi: "Một đôi giày", en: "A pair of shoes" },
   smartTop: { vi: "Áo sơ mi, polo hoặc áo kiểu", en: "A shirt, polo or blouse" },
   casualTop: { vi: "Áo thun", en: "A T-shirt" },
   formalBottom: { vi: "Quần tây, hoặc một chiếc váy dự tiệc", en: "Dress pants, or an evening dress" },

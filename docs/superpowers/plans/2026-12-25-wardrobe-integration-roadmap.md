@@ -1,6 +1,6 @@
 # Lộ trình tích hợp "Every outfit you own" vào Stylese Studio
 
-**Ngày:** 2026-12-25 · **Trạng thái:** đang làm; xong PR 1.1–1.5, 2.1–2.6
+**Ngày:** 2026-12-25 · **Trạng thái:** đang làm; xong PR 1.1–1.5, 2.1–2.7, 3.1, 3.2, 5.1–5.3, 6.1, 6.3 và phần không cần catalog của 3.6, 6.2
 **Nguồn tham khảo:** <https://claude.ai/artifact/LGmaTky8hn8jgsDTmoPtsn> (tác giả hiển thị: @javierrrecio)
 **Đọc kèm:** `Kien_truc_v3.1.md`, `docs/ARCHITECTURE.md`, `DESIGN.md`
 
@@ -330,7 +330,7 @@ Phần "Include my closet" trong chat và khối tủ đồ ở Home phải chuy
 | 2.4 ✅ | Ảnh ghép chồng lớp; bộ có ảnh quần áo chưa tách nền thì xếp theo ô | `lib/wardrobe/flat-lay.ts`, `closet/outfits/{look-board,piece-glyph}.tsx` |
 | 2.5 ✅ | Đổi từng món, lớp khoác, giày, phụ kiện; giữ vài món rồi trộn phần còn lại | `lib/wardrobe/edit.ts`, `closet/outfits/look-editor.tsx` |
 | 2.6 ✅ | Lưu, đã mặc hôm nay, ẩn bộ không thích, "Hôm nay mặc gì" ở Home | `lib/closet-db.ts`, `lib/wardrobe/wear.ts`, `closet/outfits/look-actions.tsx`, `components/today-look.tsx` |
-| 2.7 | Dạng bảng áo × quần (có thể hoãn) | `closet/components/matrix.tsx` |
+| 2.7 ✅ | Dạng bảng áo × quần | `lib/wardrobe/grid.ts`, `closet/outfits/outfit-grid.tsx` |
 
 **Luật chấm điểm** (xuất phát từ `score` và `combos` gốc, trọng số để trong một file cấu hình, chỉnh theo bộ chuẩn):
 
@@ -356,12 +356,12 @@ So bộ luật với thứ tự ngẫu nhiên và với bản bỏ từng thành
 
 | PR | Nội dung | File chính |
 |---|---|---|
-| 3.1 | Tính giá trị của một món: thêm bao nhiêu bộ tốt, trùng món nào, hợp dịp nào | `lib/wardrobe/worth.ts` |
-| 3.2 | Tìm lỗ hổng: thử các món giả định, chọn món mở ra nhiều bộ tốt nhất | `lib/wardrobe/gaps.ts` |
+| 3.1 ✅ | Tính giá trị của một món: thêm bao nhiêu bộ tốt, trùng món nào, hợp dịp nào | `lib/wardrobe/worth.ts` |
+| 3.2 ✅ | Tìm lỗ hổng: thử các món giả định, chọn món mở ra nhiều bộ tốt nhất | `lib/wardrobe/gaps.ts` |
 | 3.3 | `POST /api/catalog/match`: loại, kiểu, màu, trang trọng, giới tính, giá tối đa → món thật còn hàng | `server/routes/catalog.py`, `server/schemas.py` |
 | 3.4 | Quy đổi món catalog sang món tủ đồ: màu chữ → hex, mùa + loại → độ ấm, tên → kiểu | `kb/wardrobe_adapter.py` |
 | 3.5 | Nút **"Hợp với tủ đồ của tôi?"** trên từng món ở `/results` và `/chat` | `results/page.tsx`, `chat/page.tsx` |
-| 3.6 | Tab Cần mua: danh sách, lý do, giá, size, link; "Tôi đã mua" chuyển vào tủ đồ | `closet/shopping/page.tsx` |
+| 3.6 một phần | Tab Cần mua. Đã có: thử món định mua, danh sách kèm lý do, giá và link tự nhập, "Tôi đã mua" chuyển vào tủ đồ. Chờ 3.3: món thật từ catalog, size | `closet/shopping/page.tsx` |
 
 - Chỉ gửi **thuộc tính** món cần tìm lên máy chủ, không gửi ảnh, tên món hay toàn bộ tủ đồ.
 - Dùng lại lọc giới tính trong `retrieval.py` và gợi ý size trong `quiz/sizing.py`.
@@ -395,9 +395,9 @@ bấm "Tôi đã mua" thì số bộ tăng tương ứng. Có test từ đầu �
 
 | PR | Nội dung |
 |---|---|
-| 5.1 | Thuật toán chọn bộ cho 1–14 ngày. Chuyến đi: ít món nhất. Ở nhà: ít lặp nhất. Có tùy chọn giặt đồ |
-| 5.2 | Tab Kế hoạch: tạo, đổi từng ngày, danh sách xếp vali có đánh dấu |
-| 5.3 | Món còn thiếu chuyển sang tab Cần mua (cần GĐ 3) |
+| 5.1 ✅ | Thuật toán chọn bộ cho 1–14 ngày. Chuyến đi: ít món nhất. Ở nhà: ít lặp nhất. Có tùy chọn giặt đồ |
+| 5.2 ✅ | Tab Kế hoạch: tạo, đổi từng ngày, danh sách xếp vali có đánh dấu |
+| 5.3 ✅ | Món còn thiếu chuyển sang tab Cần mua |
 | 5.4 | AI đọc mô tả lịch trình (cần GĐ 4); không có AI thì người dùng chọn dịp cho từng ngày |
 
 Thời tiết để người dùng chọn tay ở bản đầu. API dự báo để sau, vì phải gửi địa điểm ra ngoài.
@@ -406,9 +406,9 @@ Thời tiết để người dùng chọn tay ở bản đầu. API dự báo đ
 
 ### Giai đoạn 6: Cảm hứng và nhận xét ảnh mặc · L · làm sau cùng
 
-- **6.1** Bảng cảm hứng ở `/explore`: thêm hoặc dán ảnh, nhận ra ảnh trùng.
-- **6.2** Dựng lại look bằng đồ trong tủ; món thiếu nối sang catalog.
-- **6.3** Cắt ảnh chụp màn hình Pinterest. Chỉ xử lý ảnh người dùng tự đưa vào, **không** tự lấy dữ liệu từ Pinterest.
+- **6.1 ✅** Bảng cảm hứng ở `/explore`: thêm hoặc dán ảnh, nhận ra ảnh trùng.
+- **6.2 một phần** Dựng lại look bằng đồ trong tủ (đã có, theo màu); món thiếu nối sang catalog (chờ 3.3).
+- **6.3 ✅** Cắt ảnh chụp màn hình Pinterest. Chỉ xử lý ảnh người dùng tự đưa vào, **không** tự lấy dữ liệu từ Pinterest.
 - **6.4** Nhận xét ảnh soi gương. Ảnh có người nên cần đồng ý riêng cho từng lần, không lưu mặc định,
   và cấm AI nhận xét cơ thể, khuôn mặt, cân nặng. Có bộ test cho các câu bị cấm.
 

@@ -9,12 +9,12 @@ export function hashText(text: string): number {
   return hash;
 }
 
-type Setting = { formality: number; workout?: boolean; weather: Weather; tone: ToneReader };
+type Setting = { formality: number; workout?: boolean; weather: Weather; tone: ToneReader; /** Another number gives another set. */ turn?: number };
 
 /** Pick accessories for a top and bottom, or for a dress (`bottom` null). */
-export function pickAccessories(base: Piece, bottom: Piece | null, accessories: Piece[], { formality, workout, weather, tone }: Setting): Piece[] {
+export function pickAccessories(base: Piece, bottom: Piece | null, accessories: Piece[], { formality, workout, weather, tone, turn = 0 }: Setting): Piece[] {
   if (workout) return [];
-  const seed = hashText(base.id + (bottom?.id ?? ""));
+  const seed = hashText(base.id + (bottom?.id ?? "")) + turn;
   const usable = weather === "cold" ? accessories.filter((piece) => piece.kind !== "necklace") : accessories;
   const ofKind = (kind: AccessoryKind, gold = false) => usable.filter((piece) => piece.kind === kind && piece.gold === gold);
   const take = (kind: AccessoryKind, count: number) => {

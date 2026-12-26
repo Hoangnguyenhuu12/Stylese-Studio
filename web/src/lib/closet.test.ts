@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import * as db from "./closet-db";
 import { searchItems } from "./closet";
 import { fitWithin } from "./image";
+import { sampleDrafts } from "./sample-closet";
 import { ratingId, type Rating } from "./wardrobe/rating";
 
 const legacy = new Map<string, string>();
@@ -179,7 +180,7 @@ describe("backup file", () => {
     const before = await db.readCloset();
     const file = await db.exportCloset();
     await freshBrowser();
-    expect(await db.importCloset(file)).toEqual({ added: 2, existing: 0, unreadable: 0, photosLost: 0, looks: 0, wears: 0, hidden: 0, ratings: 0, pins: 0 });
+    expect(await db.importCloset(file)).toEqual({ added: 2, existing: 0, unreadable: 0, photosLost: 0, looks: 0, wears: 0, hidden: 0, ratings: 0, pins: 0, wishes: 0, plans: 0, shop: 0 });
     const after = await db.readCloset();
     const withoutPhotoId = (items: db.ClosetItem[]) => items.map((item) => ({ ...item, imageId: Boolean(item.imageId) }));
     expect(withoutPhotoId(after.items)).toEqual(withoutPhotoId(before.items));
@@ -238,7 +239,7 @@ describe("backup file", () => {
 
   it("reports damaged entries and photos", async () => {
     const items = [null, { id: "x" }, { ...jeans, image: "data:text/html;base64,PGI+" }];
-    expect(await db.importCloset(backup({ items }))).toEqual({ added: 1, existing: 0, unreadable: 2, photosLost: 1, looks: 0, wears: 0, hidden: 0, ratings: 0, pins: 0 });
+    expect(await db.importCloset(backup({ items }))).toEqual({ added: 1, existing: 0, unreadable: 2, photosLost: 1, looks: 0, wears: 0, hidden: 0, ratings: 0, pins: 0, wishes: 0, plans: 0, shop: 0 });
     expect(await countImages()).toBe(0);
   });
 
@@ -431,5 +432,72 @@ describe("inspiration pictures", () => {
     const [back] = (await db.readCloset()).pins;
     expect(back).toMatchObject({ id: pin.id, ratio: 0.75, mark: pin.mark, itemIds: [], createdAt: pin.createdAt });
     expect((await db.readImage(back.imageId))?.type).toBe("image/webp");
+  });
+});
+
+describe("wishes, plans and the shopping list", () => {
+  const picture = () => new Blob([Uint8Array.from([1, 2, 3])], { type: "image/webp" });
+  const blazer = { name: "Blazer xám", category: "outerwear" as const, color: "xám", priceVnd: 800000, url: "https://example.com/blazer" };
+  const plan: db.Plan = { id: "p1", kind: "trip", name: "Đà Lạt", startDate: "2027-01-02", weather: "cool", laundry: false, days: [{ context: "travel", itemIds: ["a", "b"] }], packed: ["a", "socks"], createdAt: "2026-12-26T00:00:00.000Z" };
+
+  it("keeps a wish out of the closet until it is bought, then moves its photo along", async () => {
+    const wish = await db.addItem(blazer, picture(), undefined, "wishes");
+    expect(await db.readCloset()).toMatchObject({ items: [], wishes: [{ name: "Blazer xám", priceVnd: 800000 }] });
+    await db.buyWish(wish.id);
+    const { items, wishes } = await db.readCloset();
+    expect(wishes).toEqual([]);
+    expect(items[0]).toMatchObject({ id: wish.id, name: "Blazer xám", imageId: wish.imageId });
+    expect(items[0]).not.toHaveProperty("priceVnd");
+    expect((await db.readImage(wish.imageId!))?.size).toBe(3);
+  });
+
+  it("brings a deleted wish back", async () => {
+    const wish = await db.addItem(blazer, picture(), undefined, "wishes");
+    const removed = await db.removeItem(wish.id, "wishes");
+    expect(await countImages()).toBe(0);
+    await db.restoreItem(removed!, "wishes");
+    expect((await db.readCloset()).wishes).toEqual([wish]);
+  });
+
+  it("goes along in a backup, once", async () => {
+    await db.addItem(blazer, picture(), undefined, "wishes");
+    await db.savePlan(plan);
+    await db.saveShopNote({ id: "m1", name: "Tất trắng", state: "open", manual: true, createdAt: plan.createdAt });
+    const file = await db.exportCloset();
+    expect(await db.importCloset(file)).toMatchObject({ wishes: 0, plans: 0, shop: 0 });
+    await db.closeClosetDb();
+    globalThis.indexedDB = new IDBFactory();
+    expect(await db.importCloset(file)).toMatchObject({ wishes: 1, plans: 1, shop: 1 });
+    const { wishes, plans, shop } = await db.readCloset();
+    expect(wishes[0]).toMatchObject({ name: "Blazer xám", priceVnd: 800000, url: "https://example.com/blazer" });
+    expect(await db.readImage(wishes[0].imageId!)).toBeDefined();
+    expect(plans).toEqual([plan]);
+    expect(shop).toMatchObject([{ name: "Tất trắng", manual: true }]);
+  });
+
+  it("drops what it cannot use from a backup", async () => {
+    const file = new Blob([JSON.stringify({ format: "stylese-closet", version: 1, items: [], folders: [],
+      wishes: [{ name: "Áo", url: "javascript:alert(1)", priceVnd: -5 }], plans: [{ ...plan, weather: "snow" }, { ...plan, days: [] }], shop: [{ id: "x" }] })]);
+    expect(await db.importCloset(file)).toMatchObject({ wishes: 1, plans: 0, shop: 0 });
+    const [wish] = (await db.readCloset()).wishes;
+    expect([wish.url, wish.priceVnd]).toEqual([undefined, undefined]);
+  });
+});
+
+describe("sample closet", () => {
+  it("can be tried and taken out without touching the user's own things", async () => {
+    const mine = await db.addItem({ name: "Áo thun trắng", category: "top", color: "" });
+    await db.addSample("Tủ đồ mẫu", sampleDrafts("vi"));
+    await db.addSample("Tủ đồ mẫu", sampleDrafts("vi"));
+    expect((await db.readCloset()).items).toHaveLength(1 + sampleDrafts("vi").length);
+    await db.saveLook("sample", ["sample-0", "sample-6"]);
+    await db.saveLook("mixed", [mine.id, "sample-6"]);
+    await db.setWear("2026-12-25", ["sample-0", "sample-6"]);
+    await db.removeSample();
+    const { items, folders, looks, wears } = await db.readCloset();
+    expect(items).toEqual([mine]);
+    expect(folders).toEqual([]);
+    expect(looks.map((look) => look.id)).toEqual(["mixed"]);
+    expect(wears).toEqual([]);
   });
 });

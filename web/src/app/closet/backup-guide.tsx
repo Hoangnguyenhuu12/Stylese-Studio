@@ -10,14 +10,14 @@ function exportGuide(vi: boolean, itemCount: number, fileName: string): Guide {
   return vi ? {
     title: "Xuất tủ đồ", intro: "Tạo một file sao lưu để cất giữ hoặc chuyển sang thiết bị khác.", action: "Tạo file sao lưu",
     sections: [
-      { title: "Bạn sẽ nhận được", points: [`Một file tên ${fileName}.`, `Trong file có ${itemCount} món kèm ảnh, các thư mục, bộ đã lưu, bộ đã ẩn, nhật ký mặc, lượt chấm và ảnh cảm hứng.`] },
+      { title: "Bạn sẽ nhận được", points: [`Một file tên ${fileName}.`, `Trong file có ${itemCount} món kèm ảnh, các thư mục, bộ đã lưu, bộ đã ẩn, nhật ký mặc, lượt chấm, ảnh cảm hứng, kế hoạch và danh sách cần mua.`] },
       { title: "Các bước", steps: true, points: ["Bấm “Tạo file sao lưu”.", "Tìm file trong thư mục Tải xuống. Nếu trình duyệt hỏi, hãy chọn nơi lưu.", "Chép file sang USB hoặc nơi lưu trữ riêng của bạn."] },
       { title: "Lưu ý", points: ["File chứa ảnh của bạn và không có mật khẩu, nên đừng gửi hay đăng công khai.", "Đừng sửa nội dung file, vì có thể sẽ không nhập lại được.", "File không tự cập nhật. Hãy xuất lại sau khi thêm hoặc sửa đồ."] },
     ],
   } : {
     title: "Export closet", intro: "Make a backup file to keep or to move to another device.", action: "Create backup file",
     sections: [
-      { title: "What you get", points: [`One file named ${fileName}.`, `It holds ${itemCount} ${itemCount === 1 ? "item" : "items"} with photos, plus your folders, saved outfits, hidden outfits, wear log, ratings, and inspiration pictures.`] },
+      { title: "What you get", points: [`One file named ${fileName}.`, `It holds ${itemCount} ${itemCount === 1 ? "item" : "items"} with photos, plus your folders, saved outfits, hidden outfits, wear log, ratings, inspiration pictures, plans, and shopping list.`] },
       { title: "Steps", steps: true, points: ["Select “Create backup file”.", "Find the file in your Downloads folder. If the browser asks, choose where to save it.", "Copy it to a USB drive or your own private storage."] },
       { title: "Good to know", points: ["The file contains your photos and has no password, so don’t share or post it.", "Don’t edit the file, or it may not import again.", "The file doesn’t update itself. Export again after you add or change items."] },
     ],

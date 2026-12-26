@@ -2,7 +2,7 @@
 import { outfitWarmth } from "./score";
 import { canCover, slotPieces } from "./slots";
 import { MIN_WARMTH, OCCASION_FORMALITY } from "./tuning";
-import type { Look, MatchRequest, Piece, Slots } from "./types";
+import type { MatchRequest, Piece, Slots } from "./types";
 
 export type Need = "smartTop" | "casualTop" | "formalBottom" | "smartBottom" | "casualBottom" | "sportBottom" | "smartShoes" | "layer" | "warmBottom";
 export type Gap = { occasion: boolean; cold: boolean; needs: Need[] };
@@ -19,7 +19,7 @@ function check(slots: Slots, { context, weather }: MatchRequest) {
 }
 
 /** Null when at least one outfit suits both. `needs` is empty when the closet has the pieces but the filters or the wash rule them out. */
-export function findGap(looks: Look[], pieces: Piece[], request: MatchRequest): Gap | null {
+export function findGap(looks: { slots: Slots }[], pieces: Piece[], request: MatchRequest): Gap | null {
   if (!looks.length) return null;
   const checks = looks.map((look) => check(look.slots, request));
   if (checks.some(({ occasion, warm }) => occasion && warm)) return null;

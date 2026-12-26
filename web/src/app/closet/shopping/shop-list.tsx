@@ -1,0 +1,77 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { saveShopNote, type ShopNote } from "@/lib/closet";
+import { pieceFromName, suggestPieces, type Suggestion } from "@/lib/wardrobe/gaps";
+import { lastDay, planNeeds } from "@/lib/wardrobe/planner";
+import type { Piece } from "@/lib/wardrobe/types";
+import { localDate } from "@/lib/wardrobe/wear";
+import { worthReader, type Worth } from "@/lib/wardrobe/worth";
+import { useClosetPieces } from "../closet-shell";
+import { NEEDS } from "../outfits/gap-note";
+import { CONTEXT_LABELS, type Language } from "../outfits/labels";
+import { PieceGlyph } from "../outfits/piece-glyph";
+import { UndoBar } from "../undo-bar";
+
+type Row = Pick<ShopNote, "id" | "name" | "manual"> & { piece?: Piece | null; why: string };
+
+/** What plans and the closet itself are missing, and what the user wrote down. */
+export function ShopList({ language }: { language: Language }) {
+  const vi = language === "vi";
+  const { pieces, plans, shop } = useClosetPieces();
+  const [text, setText] = useState("");
+  const [last, setLast] = useState<ShopNote | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [found, setFound] = useState<{ pieces: Piece[]; list: Suggestion[] } | null>(null);
+  const settled = useMemo(() => new Set(shop.filter((note) => note.state !== "open").map((note) => note.id)), [shop]);
+
+  // A few more than shown, so turning one down brings up the next without a new search.
+  useEffect(() => {
+    let stopped = false;
+    void suggestPieces(pieces, new Set(), () => stopped, 15).then((list) => { if (!stopped) setFound({ pieces, list }); });
+    return () => { stopped = true; };
+  }, [pieces]);
+  const manual = useMemo(() => {
+    const read = worthReader(pieces);
+    return shop.filter((note) => note.manual && note.state === "open").map((note) => { const piece = pieceFromName(note.id, note.name); return { note, piece, worth: piece && read(piece) }; });
+  }, [shop, pieces]);
+
+  const adds = (piece: Piece, { strong, opens }: Worth) => [
+    strong > 0 && (piece.category === "shoes" ? (vi ? `Hợp với khoảng ${strong} bộ đẹp` : `Suits about ${strong} strong outfits`) : (vi ? `Thêm khoảng ${strong} bộ đẹp` : `Adds about ${strong} strong outfits`)),
+    opens.length > 0 && `${vi ? "có đồ cho" : "covers"} ${opens.map((context) => CONTEXT_LABELS[context][language].toLocaleLowerCase()).join(", ")}`,
+  ].filter(Boolean).join(", ");
+  const today = localDate();
+  const trips = useMemo(() => plans.filter((plan) => lastDay(plan) >= today).sort((a, b) => a.startDate.localeCompare(b.startDate)).map((plan) => ({ plan, needs: planNeeds(plan, pieces) })), [plans, pieces, today])
+    .map(({ plan, needs }) => ({ plan, rows: needs.map((need): Row => ({ id: `need-${plan.id}-${need}`, name: NEEDS[need][language], why: "" })).filter((row) => !settled.has(row.id)) }))
+    .filter(({ rows }) => rows.length);
+  const helpful = (found?.list ?? []).filter(({ piece }) => !settled.has(piece.id)).slice(0, 5).map(({ candidate, piece, worth }): Row => ({ id: piece.id, name: candidate[language], piece, why: adds(piece, worth) }));
+  const mine = manual.map(({ note, piece, worth }): Row => ({ id: note.id, name: note.name, manual: true, piece, why: piece && worth ? adds(piece, worth) : "" }));
+  const got = shop.filter((note) => note.state === "got").slice(0, 20);
+
+  function store(note: ShopNote, done?: () => void) { saveShopNote(note).then(() => { setFailed(false); done?.(); }, () => setFailed(true)); }
+  const mark = ({ id, name, manual: byHand }: Row | ShopNote, state: ShopNote["state"]) => { const note: ShopNote = { id, name, manual: byHand, state, createdAt: new Date().toISOString() }; store(note, () => setLast(state === "open" ? null : note)); };
+  function add(event: React.FormEvent) {
+    event.preventDefault();
+    if (text.trim()) store({ id: crypto.randomUUID(), name: text.trim(), state: "open", manual: true, createdAt: new Date().toISOString() }, () => setText(""));
+  }
+  const list = (rows: Row[]) => <ul className="shop-list">{rows.map((row) => <li key={row.id}>
+    {row.piece && <span className="look-tile"><PieceGlyph piece={row.piece} /></span>}
+    <div><strong>{row.name}</strong>{row.why && <span>{row.why}</span>}</div>
+    <div className="look-actions"><button type="button" className="look-action" aria-label={`${vi ? "Đã mua" : "Bought"}: ${row.name}`} onClick={() => mark(row, "got")}>{vi ? "Đã mua" : "Bought"}</button><button type="button" className="look-action" aria-label={`${vi ? "Không cần" : "Not for me"}: ${row.name}`} onClick={() => mark(row, "no")}>{vi ? "Không cần" : "Not for me"}</button></div>
+  </li>)}</ul>;
+  const group = (key: string, title: string, note: string, body: ReactNode) => <div className="shop-group" key={key}><h3>{title}</h3>{note && <p>{note}</p>}{body}</div>;
+
+  return <section className="shop" aria-labelledby="list-heading">
+    <div className="section-heading"><div><h2 id="list-heading">{vi ? "Danh sách cần mua" : "Shopping list"}</h2></div></div>
+    {failed && <p className="form-error" role="alert">{vi ? "Chưa lưu được trên thiết bị. Hãy thử lại." : "Could not save on this device. Try again."}</p>}
+    <form className="shop-add" onSubmit={add}><label>{vi ? "Tự ghi thêm" : "Add your own"}<input className="form-input" value={text} onChange={(e) => setText(e.target.value)} maxLength={80} placeholder={vi ? "Ví dụ: Quần tây xám" : "e.g. Gray dress pants"} /></label><button type="submit" className="glass-button">{vi ? "Thêm" : "Add"}</button></form>
+    {mine.length > 0 && group("mine", vi ? "Bạn đã ghi" : "You wrote down", "", list(mine))}
+    {trips.map(({ plan, rows }) => group(plan.id, `${vi ? "Cho kế hoạch" : "For"} ${plan.name}`, "", list(rows)))}
+    {pieces.length > 0 && group("helpful", vi ? "Đáng thêm nhất" : "What would help most",
+      vi ? "Stylese thử vài món cơ bản với tủ của bạn. Số bộ là ước tính theo màu, độ ấm và độ trang trọng." : "Stylese tries common basics with your closet. Counts are estimates from color, warmth and formality.",
+      found?.pieces !== pieces && !helpful.length ? <p role="status">{vi ? "Đang tính…" : "Working it out…"}</p> : helpful.length ? list(helpful) : <p>{vi ? "Tủ của bạn đã đủ các món cơ bản." : "Your closet already covers the basics."}</p>)}
+    {pieces.length === 0 && <p className="storage-note">{vi ? "Thêm đồ vào tủ để Stylese gợi ý món nên mua." : "Add clothes to your closet to get suggestions."} <Link href="/closet" className="inline-action">{vi ? "Đến tủ đồ" : "Go to your closet"}</Link></p>}
+    {got.length > 0 && group("got", vi ? "Đã mua" : "Bought", "", <ul className="shop-list">{got.map((note) => <li key={note.id}><div><strong className="is-got">{note.name}</strong></div><div className="look-actions"><button type="button" className="look-action" aria-label={`${vi ? "Chưa mua" : "Not bought"}: ${note.name}`} onClick={() => mark(note, "open")}>{vi ? "Chưa mua" : "Not bought"}</button></div></li>)}</ul>)}
+    <UndoBar message={last ? `${last.state === "got" ? (vi ? "Đã mua" : "Bought") : (vi ? "Đã bỏ khỏi danh sách" : "Off your list")}: ${last.name}` : ""} language={language} onUndo={() => { if (last) mark(last, "open"); }} onDone={() => setLast(null)}>{last?.state === "got" && <Link href="/closet" className="look-action">{vi ? "Thêm vào tủ đồ" : "Add to closet"}</Link>}</UndoBar>
+  </section>;
+}
