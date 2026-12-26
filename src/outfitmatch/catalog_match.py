@@ -7,6 +7,7 @@ when nothing is left it says which filter was the one too many.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
@@ -21,6 +22,8 @@ SAME_COLOR = 0.12
 _FORMALITY_STEP = 0.15
 _WARMTH_STEP = 0.1
 _OPEN_MISMATCH = 0.05
+#: A children's size given as an age range, such as 4-5.
+_AGE_SIZE = re.compile(r"\d{1,2}\s*-\s*\d{1,2}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +92,8 @@ def match_catalog(items: Iterable[ItemRecord], query: PieceQuery, limit: int = 1
     if not left:
         return MatchResult(emptied_by="category")
     left = [item for item in left if item.gender in genders]
+    if query.gender != "kid":
+        left = [item for item in left if not _sized_by_age(item)]
     if not left:
         return MatchResult(emptied_by="gender")
     described = [(item, to_wardrobe(item)) for item in left]
@@ -112,13 +117,33 @@ def match_catalog(items: Iterable[ItemRecord], query: PieceQuery, limit: int = 1
         ranked.append((distance, value, Match(item, found, price, color)))
     near = [entry for entry in ranked if entry[0] <= SAME_COLOR]
     chosen = near or ranked
-    # Items without a price go last among equals; the id keeps the order stable.
-    chosen.sort(key=lambda e: (e[1], e[2].price_vnd == 0, e[2].price_vnd, e[2].item.item_id))
+    # Nothing left to buy in any size goes last, then items without a price among equals; the id
+    # keeps the order stable.
+    chosen.sort(
+        key=lambda e: (
+            _no_size_left(e[2].item),
+            e[1],
+            e[2].price_vnd == 0,
+            e[2].price_vnd,
+            e[2].item.item_id,
+        )
+    )
     return MatchResult(
         matches=[entry[2] for entry in chosen[:limit]],
         total=len(chosen),
         color_matched=bool(near),
     )
+
+
+def _sized_by_age(item: ItemRecord) -> bool:
+    """Children's wear that the catalog files under an adult gender."""
+    sizes = item.store.get("available_sizes") or item.store.get("sizes_in_stock") or []
+    return bool(sizes) and all(_AGE_SIZE.fullmatch(str(size).strip()) for size in sizes)
+
+
+def _no_size_left(item: ItemRecord) -> bool:
+    """The shop lists sizes but none in stock, even though it calls the item available."""
+    return bool(item.store.get("available_sizes")) and not item.store.get("sizes_in_stock")
 
 
 def _same_kind(found: WardrobeAttributes, query: PieceQuery) -> bool:

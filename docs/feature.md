@@ -298,7 +298,7 @@ Tests: `web/src/lib/wardrobe/taste.test.ts`. Commit: `06ec380`
 - `/api/recommend` and the chat's `outfit_cards` now send `wardrobe` with each item (`wardrobe_dict` in `kb/wardrobe_adapter.py`). `web/src/lib/wardrobe/shop-piece.ts` turns that into a closet piece. Chats saved before this change have no `wardrobe`, so the title is read instead.
 - The check runs in the browser; pressing the button sends nothing. It uses the item's main color and names it, or says that the shop gives no color.
 
-Checked on localhost with made-up items only. Tests: `web/src/lib/wardrobe/shop-piece.test.ts`, `tests/test_personal_fit_and_images.py`. Commit: pending
+Checked on localhost with made-up items only. Tests: `web/src/lib/wardrobe/shop-piece.test.ts`, `tests/test_personal_fit_and_images.py`. Commit: `a46e5f8`
 
 ---
 
@@ -310,18 +310,18 @@ Checked on localhost with made-up items only. Tests: `web/src/lib/wardrobe/shop-
 - The panel says which filter left nothing, when only other colors were left, and when the server has no catalog (503).
 - Accessories other than bags have no button: the catalog does not tell a belt from a scarf. Lines that come from a plan have none either, because they name a need, not a piece.
 
-Checked on localhost with a made-up catalog only (3000 items); no real product photo or link has been tried. Tests: `web/src/lib/wardrobe/shop-search.test.ts`. Commit: pending
+Checked on localhost with a made-up catalog only (3000 items); no real product photo or link has been tried. Tests: `web/src/lib/wardrobe/shop-search.test.ts`. Commit: `ed0aef5`
 
 ---
 
 ## catalog-match — Real Items for a Missing Piece
 
 - `src/outfitmatch/kb/wardrobe_adapter.py` describes a catalog item in the closet's terms: color names to hex, title to type and warmth (corrected by the season tag), bags as accessories. The word lists live in `web/src/lib/wardrobe/attributes.ts` and are exported to `wardrobe_rules.json`. After changing them run `npx vitest run rules-export -u` in `web/`; shared examples check that both sides agree.
-- `src/outfitmatch/catalog_match.py` filters by category, stock, wearer, kind (shorts, skirt, sandal), formality within one step, and current price. It then ranks by color, formality, warmth and price. It never substitutes another kind: `emptied_by` names the filter that left nothing, and `color_matched: false` says that only other colors were left.
+- `src/outfitmatch/catalog_match.py` filters by category, stock, wearer, kind (shorts, skirt, sandal), formality within one step, and current price. It then ranks by color, formality, warmth and price; items whose sizes are all gone come last. Wear sized by age (4-5, 8-9) is never offered to adults, even when the catalog calls it unisex. It never substitutes another kind: `emptied_by` names the filter that left nothing, and `color_matched: false` says that only other colors were left.
 - `POST /api/catalog/match` accepts attributes only and refuses unknown fields, so photos, item names and the closet cannot be sent by mistake.
 - The proposed `ITEM_SUBTYPE` list is not approved, so finer kinds such as polo and T-shirt are told apart only by formality and whether they can be worn open.
 
-Checked with made-up catalogs only (5000 items: about 0.3 s for the first search, a few ms after). When jeans have no matching blue, gray ranks first; review with the real catalog. The To buy tab calls it (see `shop-finds`). Tests: `tests/test_catalog_match.py`, `tests/kb/test_wardrobe_adapter.py`, `web/src/lib/wardrobe/rules-export.test.ts`. Commit: pending
+Checked with the real catalog (`Nhimhocai/stylese-vn-fashion-v2`, 7817 items, 7363 in stock): about 2 s for the first search of a category, 5-20 ms after. Known gaps: a blazer search also returns sweaters and sweatshirts, and loafers for women return high heels, because kinds are not told apart; 1662 YODY items are marked in stock with no size left. The To buy tab calls it (see `shop-finds`). Tests: `tests/test_catalog_match.py`, `tests/kb/test_wardrobe_adapter.py`, `web/src/lib/wardrobe/rules-export.test.ts`. Commit: `957f94e`, `4deb728`
 
 ---
 

@@ -209,3 +209,22 @@ def test_fast_enough_for_the_whole_catalog(items):
     assert match_catalog(many, query).total == 5000
     first = time.perf_counter() - start
     assert first < 5
+
+
+def test_items_with_no_size_left_come_after_those_that_can_be_bought(items):
+    query = PieceQuery("shoes", color_hex="#f7f7f5", gender="men", price_max=600_000)
+    before = [match.item.item_id for match in match_catalog(items, query).matches]
+    first = next(item for item in items if item.item_id == before[0])
+    first.store["sizes_in_stock"] = []
+    after = [match.item.item_id for match in match_catalog(items, query).matches]
+    assert after == [*before[1:], before[0]]
+    # A bag has no sizes at all, which says nothing about stock.
+    first.store["available_sizes"] = []
+    assert [match.item.item_id for match in match_catalog(items, query).matches] == before
+
+
+def test_wear_sized_by_age_is_not_offered_to_adults(items):
+    polo = next(item for item in items if item.item_id == "polo")
+    polo.store["available_sizes"] = polo.store["sizes_in_stock"] = ["4-5", "8-9"]
+    found = match_catalog(items, PieceQuery("top", gender="men")).matches
+    assert [match.item.item_id for match in found] == ["shirt"]

@@ -141,10 +141,13 @@ def test_format_outfit_shows_real_item_details(monkeypatch):
 
 
 @pytest.mark.needs_catalog
-def test_main_end_to_end_with_mocked_model(monkeypatch, capsys):
+def test_main_end_to_end_with_mocked_model(monkeypatch, capsys, tmp_path):
     """Full main() with a mocked model must print outfit ids to stdout."""
     _patch_model(monkeypatch, WEDDING_CALL)
-    rc = m.main(["--prompt", "dummy wedding query", "--top-n", "2"])
+    # The model is a stand-in, so its folder only has to exist.
+    rc = m.main(
+        ["--prompt", "dummy wedding query", "--top-n", "2", "--base", str(tmp_path), "--no-adapter"]
+    )
     assert rc == 0
     out = capsys.readouterr().out
     assert "OUTFIT IDs:" in out

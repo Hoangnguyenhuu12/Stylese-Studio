@@ -94,12 +94,15 @@ class TestE2ESmoke:
         assert data["explanation_vi"] == "Phoi ao so mi voi quan tay."
         assert "suggested_sizes" in data
 
-    @patch("outfitmatch.server.deps._stylist_service", None)
     def test_chat_endpoint_503_without_model(self):
         """POST /api/chat returns 503 when stylist unavailable."""
         from outfitmatch.server.app import app
 
-        with TestClient(app) as client:
+        # Patched after startup, which sets the service when the catalog is on this machine.
+        with (
+            TestClient(app) as client,
+            patch("outfitmatch.server.deps._stylist_service", None),
+        ):
             resp = client.post("/api/chat", json={"message": "hello"})
         assert resp.status_code == 503
 
