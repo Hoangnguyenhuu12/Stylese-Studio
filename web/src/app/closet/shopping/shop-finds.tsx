@@ -1,9 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { FINDS_SHOWN, searchShops, shopQuery, type ShopError, type ShopFind, type Shopper, type ShopResult } from "@/lib/wardrobe/shop-search";
+import { fitFinds, type Fit } from "@/lib/wardrobe/shop-fit";
 import type { Piece } from "@/lib/wardrobe/types";
 import { ProductImage } from "../../components/product-image";
-import type { Language } from "../outfits/labels";
+import { ClosetImage } from "../closet-image";
+import { useClosetPieces } from "../closet-shell";
+import { CONTEXT_LABELS, type Language } from "../outfits/labels";
 import { PieceGlyph } from "../outfits/piece-glyph";
 
 type Text = { vi: string; en: string };
@@ -19,13 +22,30 @@ const FAILED: Record<ShopError, Text> = {
   failed: { vi: "Chưa tìm được. Bạn thử lại sau nhé.", en: "The search did not work. Please try again." },
 };
 
-function Find({ find, piece, language }: { find: ShopFind; piece: Piece; language: Language }) {
+/** Which owned clothes an item goes with, in words and small pictures. */
+function FitNote({ fit: { opens, partners, alike }, piece, language }: { fit: Fit; piece: Piece; language: Language }) {
+  const vi = language === "vi";
+  const { photos } = useClosetPieces();
+  const same = alike.length > 0 && <span>{vi ? "Gần giống món bạn đã có" : "Close to what you own"}: {alike[0].name}</span>;
+  // Bags go with whatever is worn, so the rules have no partners for them.
+  if (piece.category === "accessory" || (same && !partners.length)) return same || null;
+  if (!partners.length) return <span>{piece.category === "shoes" ? (vi ? "Giày bạn đang có đã hợp hơn" : "The shoes you own already suit better") : vi ? "Chưa hợp lắm với đồ bạn đang có" : "Not a strong match for what you own"}</span>;
+  return <div className="find-fit">
+    {same}
+    <span className="find-partners" aria-hidden="true">{partners.map((other) => <span key={other.id} className="look-tile"><ClosetImage {...photos.get(other.id)} alt="" fallback={<PieceGlyph piece={other} />} /></span>)}</span>
+    <span>{vi ? "Mặc cùng" : "Wear with"}: {partners.map(({ name }) => name).join(", ")}</span>
+    {opens.length > 0 && <span>{vi ? "Có đồ cho" : "Covers"}: {opens.map((context) => CONTEXT_LABELS[context][language].toLocaleLowerCase()).join(", ")}</span>}
+  </div>;
+}
+
+function Find({ find, fit, piece, language }: { find: ShopFind; fit?: Fit; piece: Piece; language: Language }) {
   const vi = language === "vi";
   const price = find.price_vnd ? `${find.price_vnd.toLocaleString(vi ? "vi-VN" : "en-US")} ₫` : vi ? "Chưa rõ giá" : "Price unknown";
   return <li>
     {find.has_image ? <ProductImage itemId={find.item_id} category={find.catalog_category} title="" className="shop-photo" /> : <span className="look-tile shop-photo"><PieceGlyph piece={{ ...piece, hex: find.wardrobe.color_hex ?? piece.hex }} /></span>}
     <strong>{find.title_vi}</strong>
     <span className="shop-price">{price}</span>
+    {fit && <FitNote fit={fit} piece={piece} language={language} />}
     {find.has_image && find.several_colors && <span>{vi ? "Có nhiều màu, ảnh có thể là màu khác" : "Comes in several colors; the photo may show another"}</span>}
     {find.store_name && <span>{find.store_name}</span>}
     <span>{find.sizes_in_stock.length ? `${vi ? "Còn size" : "In stock"}: ${find.sizes_in_stock.join(", ")}` : vi ? "Chưa rõ size" : "Sizes unknown"}</span>
@@ -36,9 +56,10 @@ function Find({ find, piece, language }: { find: ShopFind; piece: Piece; languag
 
 type Props = { id: string; piece: Piece; name: string; shopper: Shopper; language: Language };
 
-/** Real items like `piece`. Searches when it appears and whenever the settings change. */
+/** Real items like `piece`, those that suit the closet best first. Searches when it appears and whenever the settings change. */
 export function ShopFinds({ id, piece, name, shopper, language }: Props) {
   const vi = language === "vi";
+  const { pieces } = useClosetPieces();
   const query = JSON.stringify(shopQuery(piece, shopper));
   const [tries, setTries] = useState(0);
   const [answer, setAnswer] = useState<{ query: string; tries: number; result?: ShopResult; error?: ShopError } | null>(null);
@@ -53,16 +74,28 @@ export function ShopFinds({ id, piece, name, shopper, language }: Props) {
 
   const current = answer?.query === query && answer.tries === tries ? answer : null;
   const result = current?.result;
-  const status = !current ? (vi ? "Đang tìm…" : "Searching…")
+  const [tried, setTried] = useState<{ result: ShopResult; pieces: Piece[]; fits: Fit[] } | null>(null);
+  useEffect(() => {
+    if (!result || !pieces.length) return;
+    let stopped = false;
+    void fitFinds(result.items, piece, pieces, () => stopped).then((fits) => { if (!stopped) setTried({ result, pieces, fits }); });
+    return () => { stopped = true; };
+  }, [result, piece, pieces]);
+  const fits = result && tried?.result === result && tried.pieces === pieces ? tried.fits : null;
+  const trying = Boolean(result?.items.length && pieces.length && !fits);
+  const shown: { find: ShopFind; fit?: Fit }[] = fits ? fits.map((fit) => ({ find: fit.find, fit })) : (result?.items ?? []).map((find) => ({ find }));
+  const status = trying ? (vi ? "Đang thử với tủ đồ của bạn…" : "Trying them with your closet…") : !current ? (vi ? "Đang tìm…" : "Searching…")
     : current.error ? FAILED[current.error][language]
     : result?.emptied_by ? EMPTY[result.emptied_by][language]
     : result && [
-      result.total > FINDS_SHOWN ? (vi ? `${result.items.length} món hợp nhất trong ${result.total} món tìm được.` : `The ${result.items.length} closest of ${result.total} items.`) : (vi ? `Tìm được ${result.total} món.` : `${result.total} ${result.total === 1 ? "item" : "items"} found.`),
+      result.total > FINDS_SHOWN ? (fits
+        ? (vi ? `${FINDS_SHOWN} món hợp tủ đồ của bạn nhất, chọn từ ${fits.length} món gần kiểu này nhất.` : `The ${FINDS_SHOWN} that suit your closet best, out of the ${fits.length} closest items.`)
+        : (vi ? `${FINDS_SHOWN} món gần nhất trong ${result.total} món tìm được.` : `The ${FINDS_SHOWN} closest of ${result.total} items.`)) : (vi ? `Tìm được ${result.total} món.` : `${result.total} ${result.total === 1 ? "item" : "items"} found.`),
       !result.color_matched && (vi ? "Không còn đúng màu này, đây là các màu khác." : "This color is not available, so these are other colors."),
     ].filter(Boolean).join(" ");
   return <section id={id} className="shop-finds" aria-label={`${vi ? "Món ở shop" : "In shops"}: ${name}`}>
     <p role="status">{status}</p>
     {current?.error === "failed" && <button type="button" className="look-action" onClick={() => setTries(tries + 1)}>{vi ? "Thử lại" : "Try again"}</button>}
-    {result && result.items.length > 0 && <ul>{result.items.map((find) => <Find key={find.item_id} find={find} piece={piece} language={language} />)}</ul>}
+    {!trying && shown.length > 0 && <ul>{shown.slice(0, FINDS_SHOWN).map(({ find, fit }) => <Find key={find.item_id} find={find} fit={fit} piece={piece} language={language} />)}</ul>}
   </section>;
 }

@@ -845,7 +845,10 @@ html[data-theme="dark"] .pair-grid { --page:#121212; }
 .shop-list .shop-finds li { display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:4px; min-height:0; padding:0; border-radius:0; background:none; font-size:13px; line-height:1.45; overflow-wrap:anywhere; }
 .shop-finds li > span:not(.look-tile) { color:var(--muted); }
 .shop-finds li > .shop-price:not(.look-tile) { color:var(--ink); font-size:14px; font-weight:650; }
-.shop-list .shop-finds .shop-photo { width:100%; height:auto; aspect-ratio:1; margin-bottom:6px; border-radius:12px; }
+.shop-list .shop-finds .shop-photo { flex:none; width:100%; height:auto; aspect-ratio:3/4; margin-bottom:6px; border-radius:12px; }
+.shop-list .shop-finds .find-fit { display:grid; flex:none; gap:4px; font-size:13px; }
+.find-partners { display:flex; gap:4px; }
+.shop-list .find-partners .look-tile { width:32px; height:32px; border-radius:8px; }
 .shop-finds a.look-action { display:inline-flex; align-items:center; align-self:flex-start; margin-top:6px; text-decoration:none; }
 .undo-bar a.look-action { display:inline-flex; align-items:center; text-decoration:none; }
 .guide-steps { display:grid; gap:16px; margin-bottom:56px; padding:0; list-style:none; }

@@ -379,20 +379,22 @@ Checked on localhost with made-up items only. Tests: `web/src/lib/wardrobe/shop-
 
 ## shop-finds — Real Items in the To Buy Tab
 
-- "Find in shops" on a suggested or hand-written piece opens up to 6 items with current price, store, sizes in stock, the size closest to the user's, and a link to the shop.
+- "Find in shops" on a suggested or hand-written piece opens up to 6 items, those that suit the closet best first, with current price, store, sizes in stock, the size closest to the user's, and a link to the shop.
 - `web/src/lib/wardrobe/shop-search.ts` builds the request. It sends the kind, color, formality and warmth of the piece, whom it is for, a price limit, and height and weight from the quiz. It never sends the piece's name, a photo or the closet, and nothing is sent before the button is pressed.
+- `web/src/lib/wardrobe/shop-fit.ts` tries the 24 closest items against the closet on the device. Each item shows which owned clothes it goes with, the occasions it opens, or the owned piece it resembles. Look-alikes of owned pieces go after new ones, unless a second one was asked for; items with no size left go last. The order uses the matching rules, so it is an estimate, and the rules see kind, color, warmth and formality, not the cut.
+- What a plan or the outfit page says is missing can be searched too: `needPiece` in `gaps.ts` picks the common piece for that need that adds most to the closet. The note on the outfit page links to `/closet/shopping?need=...`.
 - Gender and price limit start from the quiz answers. Changing them in the tab does not change the profile.
 - The panel says which filter left nothing, when only other colors were left, and when the server has no catalog (503).
-- Accessories other than bags have no button: the catalog does not tell a belt from a scarf. Lines that come from a plan have none either, because they name a need, not a piece.
+- Accessories other than bags have no button: the catalog does not tell a belt from a scarf.
 
-Checked on localhost with a made-up catalog only (3000 items); no real product photo or link has been tried. Tests: `web/src/lib/wardrobe/shop-search.test.ts`. Commit: `ed0aef5`
+Checked on localhost on 2026-12-26 with the real catalog and made-up closets: trying 24 items takes under 0.4 s with 23 pieces; larger closets were not measured. Some catalog items have no photo file on this computer and show two letters instead. Shop links were not opened. Tests: `web/src/lib/wardrobe/{shop-search,shop-fit}.test.ts`. Commit: `ed0aef5`
 
 ---
 
 ## catalog-match — Real Items for a Missing Piece
 
 - `src/outfitmatch/kb/wardrobe_adapter.py` describes a catalog item in the closet's terms: color names to hex, title to type and warmth (corrected by the season tag), bags as accessories. The word lists live in `web/src/lib/wardrobe/attributes.ts` and are exported to `wardrobe_rules.json`. After changing them run `npx vitest run rules-export -u` in `web/`; shared examples check that both sides agree.
-- `src/outfitmatch/catalog_match.py` filters by category, stock, wearer, kind, formality within one step, and current price. It then ranks by color, formality, warmth and price; items whose sizes are all gone come last. Wear sized by age (4-5, 8-9) is never offered to adults, even when the catalog calls it unisex. It never substitutes another kind: `emptied_by` names the filter that left nothing, and `color_matched: false` says that only other colors were left.
+- `src/outfitmatch/catalog_match.py` filters by category, stock, wearer, kind, formality within one step, and current price. It then ranks by color, formality, warmth and price; items whose sizes are all gone come last. Wear sized by age (4-5, 8-9) is never offered to adults, even when the catalog calls it unisex. Underwear, loungewear and dresses filed under another category are left out by their titles. It never substitutes another kind: `emptied_by` names the filter that left nothing, and `color_matched: false` says that only other colors were left.
 - `POST /api/catalog/match` accepts attributes only and refuses unknown fields, so photos, item names and the closet cannot be sent by mistake.
 - Kinds that are never mixed up: shorts, skirts and sandals; for outerwear blazer, sweatshirt, knitwear and jacket; for tops only knitwear; for shoes heels, boots, loafers, mules, flats, sneakers and dress shoes. They are read from the name with `SEARCH_KINDS` in `attributes.ts`. When a shoe's name does not say its kind, it only shows in searches without one.
 - The proposed `ITEM_SUBTYPE` list is not approved, so `vocab.py` is unchanged and tops such as polo and T-shirt are told apart only by formality and whether they can be worn open.

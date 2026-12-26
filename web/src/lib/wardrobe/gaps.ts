@@ -1,6 +1,7 @@
 /** Tries common clothes against the closet and keeps those that would help most. Rule-based estimates, no AI. */
 import type { ClosetCategory } from "../closet-db";
 import { guessCategory, toPiece } from "./attributes";
+import type { PlanNeed } from "./planner";
 import type { Piece } from "./types";
 import { twins, worthReader, type Worth } from "./worth";
 
@@ -33,10 +34,36 @@ export function pieceFromName(id: string, name: string): Piece | null {
   return category ? asPiece(id, name, category) : null;
 }
 
+/** Common pieces that meet each need, by the names the rules read. */
+const NEED_NAMES: Record<PlanNeed, string[]> = {
+  shoes: ["Giày sneaker trắng"],
+  smartTop: ["Áo sơ mi trắng", "Áo sơ mi xanh nhạt", "Áo polo xanh navy"],
+  casualTop: ["Áo thun trắng", "Áo thun đen"],
+  formalBottom: ["Quần tây đen"],
+  smartBottom: ["Quần tây đen", "Quần kaki be"],
+  casualBottom: ["Quần jean xanh", "Quần short đen"],
+  sportBottom: ["Quần short thể thao đen"],
+  smartShoes: ["Giày tây đen", "Giày lười nâu"],
+  layer: ["Áo khoác đen", "Blazer xanh navy"],
+  warmBottom: ["Quần jean xanh"],
+};
+const WOMEN_SHOES = ["Giày cao gót đen"];
+export const PLAN_NEEDS = Object.keys(NEED_NAMES) as PlanNeed[];
+
+/** Turns a need into a piece that can be searched for: the common one that adds most to this closet. */
+export function needPiece(need: PlanNeed, owned: Piece[], women = false): Piece {
+  const names = need === "smartShoes" && women ? WOMEN_SHOES : NEED_NAMES[need];
+  const pieces = names.map((name, index) => pieceFromName(`need-${need}-${index}`, name)!);
+  if (pieces.length === 1) return pieces[0];
+  const read = worthReader(owned);
+  const value = (piece: Piece) => { const { strong, opens } = read(piece); return strong + opens.length * OPENS_VALUE; };
+  return pieces.map((piece) => ({ piece, value: value(piece) })).reduce((best, entry) => (entry.value > best.value ? entry : best)).piece;
+}
+
 export type Suggestion = { candidate: Candidate; piece: Piece; worth: Worth };
 const PER_CATEGORY = 2;
 /** What a newly covered occasion counts for, in strong outfits. */
-const OPENS_VALUE = 6;
+export const OPENS_VALUE = 6;
 
 const breathe = () => new Promise<void>((resolve) => setTimeout(resolve));
 

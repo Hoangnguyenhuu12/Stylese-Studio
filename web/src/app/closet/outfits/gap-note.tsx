@@ -26,7 +26,7 @@ export function GapNote({ gap, context, weather, language }: { gap: Gap; context
     {gap.needs.length > 0 ? <>
       <p>{vi ? "Tủ đồ còn thiếu:" : "Your closet is missing:"}</p>
       <ul>{gap.needs.map((need) => <li key={need}>{NEEDS[need][language]}</li>)}</ul>
-      <Link href="/closet" className="inline-action">{vi ? "Thêm món vào tủ" : "Add an item"}</Link>
+      <Link href={`/closet/shopping?need=${gap.needs.join(",")}`} className="inline-action">{vi ? "Xem món hợp ở shop" : "See items in shops"}</Link>{" · "}<Link href="/closet" className="inline-action">{vi ? "Thêm món vào tủ" : "Add an item"}</Link>
     </> : <p>{vi ? "Thử bỏ bớt món đã chọn, đổi lớp khoác, hoặc xem lại những món đang giặt." : "Try removing a chosen piece, changing the layers, or checking what is in the wash."}</p>}
   </div>;
 }

@@ -32,6 +32,9 @@ ROWS = [
     ("polo", "top", "men", "smart_casual", "Áo polo", '["Trắng"]', 200_000, None, True),
     ("skirt", "bottom", "women", "smart_casual", "Chân váy", '["Be"]', 200_000, None, True),
     ("sandal", "shoes", "women", "casual", "Sandal quai mảnh", '["Trắng"]', 90_000, None, True),
+    ("briefs", "bottom", "women", "casual", "Quần Chip Nữ Combo 3", '["Be"]', 90_000, None, True),
+    ("lounge", "bottom", "women", "casual", "Quần mặc nhà nữ", '["Be"]', 90_000, None, True),
+    ("shirtdress", "top", "women", "casual", "Đầm sơ mi", '["Trắng"]', 90_000, None, True),
     ("bag", "bag", "women", "casual", "Túi tote", "[]", 150_000, None, True),
 ]  # fmt: skip
 
@@ -276,3 +279,9 @@ def test_a_sweater_is_found_even_when_filed_under_outerwear(items):
     assert match_catalog(stock, PieceQuery(**sweater)).matches[0].item is stock[0]
     assert sorted(_ids(stock, category="top")) == ["b_sweater", "tee"]
     assert _ids(stock, category="outerwear", kind="jacket") == ["jacket"]
+
+
+def test_never_offers_underwear_loungewear_or_dresses_filed_as_tops(items):
+    bottoms = match_catalog(items, PieceQuery("bottom", gender="women"), limit=24)
+    assert [found.item.item_id for found in bottoms.matches] == ["skirt"]
+    assert match_catalog(items, PieceQuery("top", gender="women")).emptied_by == "gender"

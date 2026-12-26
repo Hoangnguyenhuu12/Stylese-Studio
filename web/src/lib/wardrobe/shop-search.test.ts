@@ -7,7 +7,7 @@ const named = (name: string) => pieceFromName("x", name)!;
 describe("what is sent", () => {
   it("describes the piece without its name", () => {
     const query = shopQuery(candidatePiece(CANDIDATES.find(({ id }) => id === "white-sneakers")!), { gender: "men", priceMax: 800_000 });
-    expect(JSON.parse(JSON.stringify(query))).toEqual({ category: "shoes", color_hex: "#f7f7f5", formality: "casual", sandal: false, kind: "sneakers", gender: "men", price_max: 800_000, limit: 6 });
+    expect(JSON.parse(JSON.stringify(query))).toEqual({ category: "shoes", color_hex: "#f7f7f5", formality: "casual", sandal: false, kind: "sneakers", gender: "men", price_max: 800_000, limit: 24 });
   });
   it("only holds fields the server accepts, for every suggestion", () => {
     const known = ["category", "color_hex", "formality", "warmth", "wearable_open", "short", "skirt", "sandal", "kind", "gender", "price_max", "height_cm", "weight_kg", "limit"];

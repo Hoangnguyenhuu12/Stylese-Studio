@@ -418,7 +418,7 @@ Thời tiết để người dùng chọn tay ở bản đầu. API dự báo đ
 ### Giai đoạn 6: Cảm hứng và nhận xét ảnh mặc · L · làm sau cùng
 
 - **6.1 ✅** Bảng cảm hứng ở `/explore`: thêm hoặc dán ảnh, nhận ra ảnh trùng.
-- **6.2 một phần** Dựng lại look bằng đồ trong tủ (đã có, theo màu); món thiếu nối sang catalog (chờ 3.3).
+- **6.2 một phần** Dựng lại look bằng đồ trong tủ (đã có, theo màu); món còn thiếu khi phối đồ đã nối sang catalog và xếp theo tủ đồ; riêng look trong Explore thì chưa nối.
 - **6.3 ✅** Cắt ảnh chụp màn hình Pinterest. Chỉ xử lý ảnh người dùng tự đưa vào, **không** tự lấy dữ liệu từ Pinterest.
   Dán link thì chỉ xem ảnh hoặc bảng qua khung nhúng của Pinterest, không lưu và chưa gợi ý đồ theo ảnh đó.
 - **6.4** Nhận xét ảnh soi gương. Ảnh có người nên cần đồng ý riêng cho từng lần, không lưu mặc định,

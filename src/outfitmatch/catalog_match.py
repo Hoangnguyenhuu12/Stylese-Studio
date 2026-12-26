@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import re
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 
@@ -26,6 +27,11 @@ _OPEN_MISMATCH = 0.05
 _ALSO_LOOK_IN = {("top", "knitwear"): "outerwear"}
 #: A children's size given as an age range, such as 4-5.
 _AGE_SIZE = re.compile(r"\d{1,2}\s*-\s*\d{1,2}")
+
+#: Underwear and loungewear, which the catalog files with ordinary trousers and tops.
+_NOT_FOR_OUTFITS = re.compile(r"\bquần (?:chip|lót|sịp)\b|\bmặc (?:nhà|lót)\b")
+#: Titles of whole dresses; "váy" alone also means a skirt.
+_DRESS_TITLE = re.compile(r"^(?:đầm|váy liền|váy đầm)\b")
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,6 +97,7 @@ def match_catalog(items: Iterable[ItemRecord], query: PieceQuery, limit: int = 1
 
     categories = {query.category, _ALSO_LOOK_IN.get((query.category, query.kind or ""))}
     left = [item for item in items if item.category in categories and item.store.get("in_stock")]
+    left = [item for item in left if not _misfiled(item)]
     if not left:
         return MatchResult(emptied_by="category")
     left = [item for item in left if item.gender in genders]
@@ -140,6 +147,14 @@ def match_catalog(items: Iterable[ItemRecord], query: PieceQuery, limit: int = 1
 def _describe_as(item: ItemRecord, category: str) -> WardrobeAttributes:
     """Read a sweater filed under outerwear as a top, so both are ranked alike."""
     return to_wardrobe(item if item.category == category else replace(item, category=category))
+
+
+def _misfiled(item: ItemRecord) -> bool:
+    """Its title says that it is no part of an outfit, or a dress filed as something else."""
+    title = unicodedata.normalize("NFC", str(item.store.get("title_vi") or "")).strip().lower()
+    if _NOT_FOR_OUTFITS.search(title):
+        return True
+    return item.category != "dress" and bool(_DRESS_TITLE.search(title))
 
 
 def _sized_by_age(item: ItemRecord) -> bool:

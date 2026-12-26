@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { buyWish, removeWish, restoreWish, type RemovedItem } from "@/lib/closet";
 import { usePreferences } from "../../components/preferences";
 import { ClosetShell, useClosetPieces } from "../closet-shell";
@@ -30,7 +30,7 @@ export default function ShoppingPage() {
         ? <ul className="wish-list">{wishes.map((wish) => <li key={wish.id}><WishCard wish={wish} language={language} onEdit={() => setForm(wish.id)} onBuy={() => run(buyWish(wish.id), () => { setRemoved(null); setBought(wish.name); })} onRemove={() => run(removeWish(wish.id).then((gone) => { setBought(""); setRemoved(gone ?? null); }))} /></li>)}</ul>
         : form !== "new" && <div className="folder-empty glass-panel"><p>{vi ? "Chưa có món nào đang cân nhắc. Lần tới thấy món ưng ý, hãy thêm vào đây trước khi mua." : "Nothing here yet. Next time something catches your eye, add it here first."}</p></div>}
     </section>
-    <ShopList language={language} />
+    <Suspense><ShopList language={language} /></Suspense>
     <UndoBar message={removed ? `${vi ? "Đã xóa" : "Deleted"}: ${removed.item.name}` : bought ? `${bought} ${vi ? "đã vào tủ đồ của bạn." : "is now in your closet."}` : ""} language={language} onUndo={removed ? () => run(restoreWish(removed), () => setRemoved(null)) : undefined} onDone={() => { setRemoved(null); setBought(""); }} />
   </ClosetShell>;
 }

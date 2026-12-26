@@ -12,6 +12,8 @@ export type Shopper = { gender?: ShopGender; priceMax?: number; heightCm?: numbe
 
 const TIER_LIMITS: Record<string, number> = { budget: PRICE_LIMITS[0], mid: PRICE_LIMITS[1] };
 export const FINDS_SHOWN = 6;
+/** More than shown, so there is something to choose from when they are tried against the closet. The server allows 24. */
+const FINDS_ASKED = 24;
 
 /** Search settings from the saved quiz answers. Values the server would refuse are left out. */
 export function readShopper(saved: string | null): Shopper {
@@ -47,13 +49,13 @@ export function shopQuery(piece: Piece, shopper: Shopper): ShopQuery {
     skirt: category === "bottom" ? isSkirt(piece.name) : undefined,
     sandal: category === "shoes" ? isSandal(piece.name) : undefined,
     kind: searchKind(piece.name, category),
-    gender: shopper.gender, price_max: shopper.priceMax, height_cm: shopper.heightCm, weight_kg: shopper.weightKg, limit: FINDS_SHOWN,
+    gender: shopper.gender, price_max: shopper.priceMax, height_cm: shopper.heightCm, weight_kg: shopper.weightKg, limit: FINDS_ASKED,
   };
 }
 
 export type ShopFind = {
   item_id: string; catalog_category: string; title_vi: string; price_vnd: number | null; store_name: string; product_url: string; has_image: boolean;
-  sizes_in_stock: string[]; suggested_size: string | null; several_colors?: boolean; wardrobe: { color_hex: string | null };
+  sizes_in_stock: string[]; suggested_size: string | null; several_colors?: boolean; wardrobe: { color_hex: string | null; formality: string; warmth: string; wearable_open: boolean };
 };
 export type ShopResult = { items: ShopFind[]; total: number; color_matched: boolean; emptied_by: "category" | "gender" | "kind" | "formality" | "budget" | null };
 /** "no-data": the server runs without a product catalog. */
