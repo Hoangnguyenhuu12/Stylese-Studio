@@ -17,9 +17,12 @@ function saved() {
   try { return localStorage.getItem("quiz_answers"); } catch { return null; }
 }
 
+/** The quiz answers as saved on this device, or null. */
+export const useSavedAnswers = () => useSyncExternalStore(subscribe, saved, () => null);
+
 /** The user's taste from the quiz or profile, or null. Stays on this device. */
 export function useTaste(): Taste | null {
-  const answers = useSyncExternalStore(subscribe, saved, () => null);
+  const answers = useSavedAnswers();
   return useMemo(() => readTaste(answers), [answers]);
 }
 

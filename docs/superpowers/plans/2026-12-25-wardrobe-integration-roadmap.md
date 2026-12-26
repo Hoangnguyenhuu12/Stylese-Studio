@@ -364,7 +364,7 @@ So bộ luật với thứ tự ngẫu nhiên và với bản bỏ từng thành
 | 3.3 ✅ thử bằng catalog giả | `POST /api/catalog/match`: loại, kiểu, màu, trang trọng, giới tính, giá tối đa → món thật còn hàng | `catalog_match.py`, `server/routes/catalog.py`, `server/schemas.py` |
 | 3.4 ✅ thử bằng catalog giả | Quy đổi món catalog sang món tủ đồ: màu chữ → hex, mùa + loại → độ ấm, tên → kiểu | `kb/wardrobe_adapter.py` |
 | 3.5 | Nút **"Hợp với tủ đồ của tôi?"** trên từng món ở `/results` và `/chat` | `results/page.tsx`, `chat/page.tsx` |
-| 3.6 một phần | Tab Cần mua. Đã có: thử món định mua, danh sách kèm lý do, giá và link tự nhập, "Tôi đã mua" chuyển vào tủ đồ. Còn lại: gọi API 3.3 để hiện món thật và size | `closet/shopping/page.tsx` |
+| 3.6 ✅ thử bằng catalog giả | Tab Cần mua. Đã có: thử món định mua, danh sách kèm lý do, giá và link tự nhập, "Tôi đã mua" chuyển vào tủ đồ. Nút "Tìm ở shop" gọi API 3.3 để hiện món, giá, size và link | `closet/shopping/page.tsx`, `closet/shopping/shop-finds.tsx`, `wardrobe/shop-search.ts` |
 
 - Chỉ gửi **thuộc tính** món cần tìm lên máy chủ, không gửi ảnh, tên món hay toàn bộ tủ đồ.
 - Dùng lại lọc giới tính trong `retrieval.py` và gợi ý size trong `quiz/sizing.py`.

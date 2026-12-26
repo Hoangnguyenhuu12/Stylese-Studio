@@ -5,7 +5,7 @@ import { FORMALITIES, WARMTHS, type AccessoryKind, type Formality, type Piece, t
 export type Described = Pick<ClosetItem, "name" | "category" | "color">;
 export type GuessedAttributes = { colorHex: string; formality: Formality; warmth: Warmth; wearableOpen: boolean };
 
-const UNKNOWN_COLOR = "#8c8c8c";
+export const UNKNOWN_COLOR = "#8c8c8c";
 const DENIM = "#4d6c92";
 
 // ---------- finding Vietnamese and English words ----------
@@ -214,6 +214,8 @@ const THICK = "=dày|lót lông|lót nỉ|thick|fleece";
  */
 export const WORD_LISTS = { denim: DENIM, darker: DARKER, lighter: LIGHTER, opens: OPENS, short: SHORT, skirt: SKIRT, sandal: SANDAL, thin: THIN, thick: THICK, colors: COLORS, fabricColors: FABRIC_COLORS, types: RULES };
 
+export const isSkirt = (name: string) => has(read(name), SKIRT);
+export const isSandal = (name: string) => has(read(name), SANDAL);
 const canOpen = (name: Words) => has(name, OPENS) || (has(name, "shirt") && !has(name, "t shirt"));
 
 export function guessAttributes(item: Described): GuessedAttributes {

@@ -4,16 +4,21 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { saveShopNote, type ShopNote } from "@/lib/closet";
 import { pieceFromName, suggestPieces, type Suggestion } from "@/lib/wardrobe/gaps";
 import { lastDay, planNeeds } from "@/lib/wardrobe/planner";
+import { canSearch, PRICE_LIMITS, readShopper, SHOP_GENDERS, type ShopGender, type Shopper } from "@/lib/wardrobe/shop-search";
 import type { Piece } from "@/lib/wardrobe/types";
 import { localDate } from "@/lib/wardrobe/wear";
 import { worthReader, type Worth } from "@/lib/wardrobe/worth";
+import { useSavedAnswers } from "../../components/taste";
 import { useClosetPieces } from "../closet-shell";
 import { NEEDS } from "../outfits/gap-note";
 import { CONTEXT_LABELS, type Language } from "../outfits/labels";
 import { PieceGlyph } from "../outfits/piece-glyph";
 import { UndoBar } from "../undo-bar";
+import { ShopFinds } from "./shop-finds";
 
 type Row = Pick<ShopNote, "id" | "name" | "manual"> & { piece?: Piece | null; why: string };
+
+const GENDERS: Record<ShopGender, { vi: string; en: string }> = { women: { vi: "Đồ nữ", en: "Women's" }, men: { vi: "Đồ nam", en: "Men's" }, unisex: { vi: "Unisex", en: "Unisex" }, kid: { vi: "Đồ trẻ em", en: "Kids'" } };
 
 /** What plans and the closet itself are missing, and what the user wrote down. */
 export function ShopList({ language }: { language: Language }) {
@@ -23,6 +28,12 @@ export function ShopList({ language }: { language: Language }) {
   const [last, setLast] = useState<ShopNote | null>(null);
   const [failed, setFailed] = useState(false);
   const [found, setFound] = useState<{ pieces: Piece[]; list: Suggestion[] } | null>(null);
+  /** The line whose shop items are open. */
+  const [searched, setSearched] = useState<string | null>(null);
+  const saved = useSavedAnswers();
+  /** Changes for this visit only; the profile stays as it is. */
+  const [changed, setChanged] = useState<Shopper>({});
+  const shopper = useMemo(() => ({ ...readShopper(saved), ...changed }), [saved, changed]);
   const settled = useMemo(() => new Set(shop.filter((note) => note.state !== "open").map((note) => note.id)), [shop]);
 
   // A few more than shown, so turning one down brings up the next without a new search.
@@ -57,7 +68,8 @@ export function ShopList({ language }: { language: Language }) {
   const list = (rows: Row[]) => <ul className="shop-list">{rows.map((row) => <li key={row.id}>
     {row.piece && <span className="look-tile"><PieceGlyph piece={row.piece} /></span>}
     <div><strong>{row.name}</strong>{row.why && <span>{row.why}</span>}</div>
-    <div className="look-actions"><button type="button" className="look-action" aria-label={`${vi ? "Đã mua" : "Bought"}: ${row.name}`} onClick={() => mark(row, "got")}>{vi ? "Đã mua" : "Bought"}</button><button type="button" className="look-action" aria-label={`${vi ? "Không cần" : "Not for me"}: ${row.name}`} onClick={() => mark(row, "no")}>{vi ? "Không cần" : "Not for me"}</button></div>
+    <div className="look-actions">{row.piece && canSearch(row.piece) && <button type="button" className="look-action is-main" aria-expanded={searched === row.id} aria-controls={searched === row.id ? `finds-${row.id}` : undefined} aria-label={`${vi ? "Tìm ở shop" : "Find in shops"}: ${row.name}`} onClick={() => setSearched(searched === row.id ? null : row.id)}>{searched === row.id ? (vi ? "Ẩn" : "Hide") : vi ? "Tìm ở shop" : "Find in shops"}</button>}<button type="button" className="look-action" aria-label={`${vi ? "Đã mua" : "Bought"}: ${row.name}`} onClick={() => mark(row, "got")}>{vi ? "Đã mua" : "Bought"}</button><button type="button" className="look-action" aria-label={`${vi ? "Không cần" : "Not for me"}: ${row.name}`} onClick={() => mark(row, "no")}>{vi ? "Không cần" : "Not for me"}</button></div>
+    {searched === row.id && row.piece && <ShopFinds id={`finds-${row.id}`} piece={row.piece} name={row.name} shopper={shopper} language={language} />}
   </li>)}</ul>;
   const group = (key: string, title: string, note: string, body: ReactNode) => <div className="shop-group" key={key}><h3>{title}</h3>{note && <p>{note}</p>}{body}</div>;
 
@@ -65,6 +77,11 @@ export function ShopList({ language }: { language: Language }) {
     <div className="section-heading"><div><h2 id="list-heading">{vi ? "Danh sách cần mua" : "Shopping list"}</h2></div></div>
     {failed && <p className="form-error" role="alert">{vi ? "Chưa lưu được trên thiết bị. Hãy thử lại." : "Could not save on this device. Try again."}</p>}
     <form className="shop-add" onSubmit={add}><label>{vi ? "Tự ghi thêm" : "Add your own"}<input className="form-input" value={text} onChange={(e) => setText(e.target.value)} maxLength={80} placeholder={vi ? "Ví dụ: Quần tây xám" : "e.g. Gray dress pants"} /></label><button type="submit" className="glass-button">{vi ? "Thêm" : "Add"}</button></form>
+    {[...mine, ...helpful].some(({ piece }) => piece && canSearch(piece)) && <div className="shop-settings">
+      <label>{vi ? "Tìm cho" : "Shop for"}<select className="form-input" value={shopper.gender ?? ""} onChange={(e) => setChanged({ ...changed, gender: SHOP_GENDERS.find((gender) => gender === e.target.value) })}><option value="">{vi ? "Tất cả người lớn" : "All adults"}</option>{SHOP_GENDERS.map((gender) => <option key={gender} value={gender}>{GENDERS[gender][language]}</option>)}</select></label>
+      <label>{vi ? "Giá tối đa" : "Price limit"}<select className="form-input" value={shopper.priceMax ?? ""} onChange={(e) => setChanged({ ...changed, priceMax: Number(e.target.value) || undefined })}><option value="">{vi ? "Không giới hạn" : "No limit"}</option>{PRICE_LIMITS.map((limit) => <option key={limit} value={limit}>{limit.toLocaleString(vi ? "vi-VN" : "en-US")} ₫</option>)}</select></label>
+      <p>{vi ? "Khi bạn bấm Tìm ở shop, Stylese chỉ gửi kiểu, màu, độ ấm và độ trang trọng của món cần tìm, hai lựa chọn này và chiều cao, cân nặng trong hồ sơ để gợi ý size. Tên món, ảnh và tủ đồ ở lại trên máy bạn." : "When you press Find in shops, Stylese sends only the kind, color, warmth and formality of the piece, these two choices, and the height and weight in your profile to suggest a size. Item names, photos and your closet stay on this device."}</p>
+    </div>}
     {mine.length > 0 && group("mine", vi ? "Bạn đã ghi" : "You wrote down", "", list(mine))}
     {trips.map(({ plan, rows }) => group(plan.id, `${vi ? "Cho kế hoạch" : "For"} ${plan.name}`, "", list(rows)))}
     {pieces.length > 0 && group("helpful", vi ? "Đáng thêm nhất" : "What would help most",

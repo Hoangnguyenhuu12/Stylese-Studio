@@ -292,6 +292,18 @@ Tests: `web/src/lib/wardrobe/taste.test.ts`. Commit: `06ec380`
 
 ---
 
+## shop-finds — Real Items in the To Buy Tab
+
+- "Find in shops" on a suggested or hand-written piece opens up to 6 items with current price, store, sizes in stock, the size closest to the user's, and a link to the shop.
+- `web/src/lib/wardrobe/shop-search.ts` builds the request. It sends the kind, color, formality and warmth of the piece, whom it is for, a price limit, and height and weight from the quiz. It never sends the piece's name, a photo or the closet, and nothing is sent before the button is pressed.
+- Gender and price limit start from the quiz answers. Changing them in the tab does not change the profile.
+- The panel says which filter left nothing, when only other colors were left, and when the server has no catalog (503).
+- Accessories other than bags have no button: the catalog does not tell a belt from a scarf. Lines that come from a plan have none either, because they name a need, not a piece.
+
+Checked on localhost with a made-up catalog only (3000 items); no real product photo or link has been tried. Tests: `web/src/lib/wardrobe/shop-search.test.ts`. Commit: pending
+
+---
+
 ## catalog-match — Real Items for a Missing Piece
 
 - `src/outfitmatch/kb/wardrobe_adapter.py` describes a catalog item in the closet's terms: color names to hex, title to type and warmth (corrected by the season tag), bags as accessories. The word lists live in `web/src/lib/wardrobe/attributes.ts` and are exported to `wardrobe_rules.json`. After changing them run `npx vitest run rules-export -u` in `web/`; shared examples check that both sides agree.
@@ -299,7 +311,7 @@ Tests: `web/src/lib/wardrobe/taste.test.ts`. Commit: `06ec380`
 - `POST /api/catalog/match` accepts attributes only and refuses unknown fields, so photos, item names and the closet cannot be sent by mistake.
 - The proposed `ITEM_SUBTYPE` list is not approved, so finer kinds such as polo and T-shirt are told apart only by formality and whether they can be worn open.
 
-Checked with made-up catalogs only (5000 items: about 0.3 s for the first search, a few ms after). When jeans have no matching blue, gray ranks first; review with the real catalog. The website does not call it yet. Tests: `tests/test_catalog_match.py`, `tests/kb/test_wardrobe_adapter.py`, `web/src/lib/wardrobe/rules-export.test.ts`. Commit: pending
+Checked with made-up catalogs only (5000 items: about 0.3 s for the first search, a few ms after). When jeans have no matching blue, gray ranks first; review with the real catalog. The To buy tab calls it (see `shop-finds`). Tests: `tests/test_catalog_match.py`, `tests/kb/test_wardrobe_adapter.py`, `web/src/lib/wardrobe/rules-export.test.ts`. Commit: pending
 
 ---
 
