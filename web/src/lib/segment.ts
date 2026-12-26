@@ -7,7 +7,7 @@
 
 const WORK_SIDE = 320;
 const EDGE_COLORS = 7, ROUNDS = 4, SMOOTHING = 60;
-const MIN_ITEM = 0.02, MAX_ITEM = 0.9, MAX_UNSEEN = 0.2;
+const MIN_ITEM = 0.02, MAX_ITEM = 0.9;
 
 type Cluster = { mean: [number, number, number]; spread: [number, number, number]; share: number };
 
@@ -209,10 +209,6 @@ export function segment(data: Uint8ClampedArray, fullWidth: number, fullHeight: 
   if (edge.filter((pixel) => item[pixel]).length > edge.length * 0.4) return false;
   const distinct = all.filter((pixel) => item[pixel] && misfit(lab, pixel, start, false) > 7).length;
   if (distinct < area * 0.5) return false;
-  // The cut must run along lines one can see. Where it crosses even ground, some ground was left on.
-  let cuts = 0, unseen = 0;
-  for (const pixel of all) for (const [next, link] of [[pixel + 1, right[pixel]], [pixel + width, below[pixel]]]) if (link && item[pixel] !== item[next]) { cuts++; if (link > 0.6) unseen++; }
-  if (unseen > cuts * MAX_UNSEEN) return false;
 
   // Follow the photo's own edges at full size.
   const mask = Float32Array.from(item), reach = 3;

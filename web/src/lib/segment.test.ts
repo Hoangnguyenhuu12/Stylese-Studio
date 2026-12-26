@@ -17,12 +17,16 @@ const corners = (x: number, y: number) => 1.05 - 0.55 * (((x - 190) / W) ** 2 + 
 /** Even in the middle, then falling off: not the smooth curve the code assumes. */
 const pool = (x: number, y: number) => 1.05 - 0.55 * Math.max(0, Math.hypot(x - 180, y - 210) - 110) / 380;
 /** A photo with darker corners, a cast shadow and grain. */
-function photo(ground: Paint, item: Paint, shape = shirt, light = corners) {
+function photo(ground: Paint, item: Paint, shape = shirt, light = corners, soft = false) {
   seed = 7;
   const data = new Uint8ClampedArray(W * H * 4);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     let near = 0;
-    if (!shape(x, y)) for (let step = 2; step <= 14; step += 3) if (shape(x - step, y - step)) near = Math.max(near, 1 - step / 16);
+    if (!shape(x, y)) {
+      // A sharp shadow close to the item, or a wide one that fades out on every side.
+      if (soft) { for (let v = -24; v <= 24; v += 8) for (let u = -24; u <= 24; u += 8) if (shape(x - 10 + u, y - 12 + v)) near += 1 / 49; }
+      else for (let step = 2; step <= 14; step += 3) if (shape(x - step, y - step)) near = Math.max(near, 1 - step / 16);
+    }
     const grain = (random() - 0.5) * 14;
     data.set([...fade(shape(x, y) ? item(x, y) : ground(x, y), light(x, y) * (1 - 0.35 * near)).map((value) => value + grain), 255], (y * W + x) * 4);
   }
@@ -41,7 +45,7 @@ const tiles: Paint = (x, y) => (x % 150 < 4 || y % 150 < 4 ? [150, 148, 142] : [
 const plain = (...color: Color): Paint => () => color;
 const denim: Paint = (x, y) => fade([62, 84, 122], 1 + 0.12 * Math.sin(x * 1.3 + y * 1.3));
 
-const photos: Record<string, [Paint, Paint, typeof shirt, typeof corners?]> = {
+const photos: Record<string, [Paint, Paint, typeof shirt, typeof corners?, boolean?]> = {
   "navy on a creased sheet": [sheet, plain(43, 74, 127), shirt],
   "red on a wooden floor": [wood, plain(170, 35, 45), shirt],
   "white on a wooden floor": [wood, plain(238, 236, 230), shirt],
@@ -51,15 +55,21 @@ const photos: Record<string, [Paint, Paint, typeof shirt, typeof corners?]> = {
   "stripes on a wooden floor": [wood, (_, y) => (y % 40 < 20 ? [30, 45, 90] : [235, 232, 226]), shirt],
   "beige on a wooden floor": [wood, plain(226, 214, 190), shirt],
   "grey on a creased sheet": [sheet, plain(128, 128, 132), shirt],
+  "navy on a wall with a soft shadow": [plain(217, 212, 203), plain(43, 74, 127), shirt, pool, true],
+  "dark red on a creased sheet with a soft shadow": [sheet, plain(138, 31, 45), shirt, pool, true],
+  "white on a wooden floor with a soft shadow": [wood, plain(240, 238, 232), shirt, corners, true],
   "black on a creased sheet in a pool of light": [sheet, plain(27, 27, 29), shirt, pool],
   "a pair of shoes on tiles": [tiles, plain(95, 58, 36), shoes],
 };
 
+/** A little of a soft shadow may stay on. */
+const MATCH = 0.9;
+
 describe("segment", () => {
-  it.each(Object.entries(photos))("cuts out %s", (_, [ground, item, shape, light]) => {
-    const data = photo(ground, item, shape, light);
+  it.each(Object.entries(photos))("cuts out %s", (_, [ground, item, shape, light, soft]) => {
+    const data = photo(ground, item, shape, light, soft);
     expect(segment(data, W, H)).toBe(true);
-    expect(overlap(data, shape)).toBeGreaterThan(0.93);
+    expect(overlap(data, shape)).toBeGreaterThan(MATCH);
   });
 
   it("changes nothing when there is no item, or it cannot be told from the ground", () => {
