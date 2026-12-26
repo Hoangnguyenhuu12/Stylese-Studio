@@ -164,6 +164,7 @@ class StylistService:
         height_cm: int | None = None,
         weight_kg: int | None = None,
     ) -> list[dict[str, Any]]:
+        from outfitmatch.kb.wardrobe_adapter import wardrobe_dict
         from outfitmatch.quiz.sizing import suggest_sizes_for_outfit
 
         cards = []
@@ -177,6 +178,7 @@ class StylistService:
                     "store_name": it.store.get("store_name", ""),
                     "product_url": it.store.get("product_url", ""),
                     "image_path": it.image_path,
+                    "wardrobe": wardrobe_dict(it),
                 }
                 for it in rec.items
             ]

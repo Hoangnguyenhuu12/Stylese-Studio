@@ -91,6 +91,30 @@ def test_chat_fastpath_uses_saved_gender(graph):
     assert {item["item_id"] for card in cards for item in card["items"]} == {"top_u", "bottom_m"}
 
 
+def test_cards_describe_items_for_the_closet_check(graph):
+    from outfitmatch.server.app import app
+
+    service = StylistService(model=None, processor=None, graph=graph)
+    events = service.chat_stream("Mình nên mặc gì khi đi làm?", quiz_answers={"gender": "men"})
+    chat = next(event["data"] for event in events if event["type"] == "outfit_cards")
+    with patch("outfitmatch.server.deps._graph", graph):
+        body = {"occasion": "office", "gender": "men"}
+        page = TestClient(app).post("/api/recommend", json=body).json()["outfits"]
+    for cards in (chat, page):
+        found = {item["item_id"]: item["wardrobe"] for card in cards for item in card["items"]}
+        assert found["top_u"] == {
+            "category": "top",
+            "color_hex": "#1c1c1e",
+            "formality": "smart_casual",
+            "warmth": "light",
+            "wearable_open": False,
+            "short": False,
+            "skirt": False,
+            "sandal": False,
+        }
+        assert found["bottom_m"]["category"] == "bottom"
+
+
 def test_chat_without_llm_says_so_instead_of_failing(graph):
     from outfitmatch.server.deps import _catalog_only_reply
 

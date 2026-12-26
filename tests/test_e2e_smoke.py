@@ -59,6 +59,8 @@ class TestE2ESmoke:
                 "product_url": "https://yody.vn",
             },
             image_path="",
+            season=[],
+            formality="casual",
         )
         mock_outfit = SimpleNamespace(
             outfit_id="OF_00001",

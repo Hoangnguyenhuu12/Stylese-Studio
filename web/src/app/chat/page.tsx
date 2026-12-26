@@ -6,6 +6,8 @@ import { useCloset } from "@/lib/closet";
 import { usePreferences } from "../components/preferences";
 import { translate } from "../components/translations";
 import { ProductImage } from "../components/product-image";
+import { ClosetFit } from "../components/closet-fit";
+import type { ShopItem } from "@/lib/wardrobe/shop-piece";
 
 type OutfitCard = {
   outfit_id: string;
@@ -23,6 +25,7 @@ type OutfitCard = {
     store_name: string;
     image_path: string;
     product_url: string;
+    wardrobe?: ShopItem["wardrobe"];
   }[];
 };
 
@@ -357,14 +360,14 @@ export default function ChatPage() {
             </strong>
           </p>
         )}
-        <div className="grid grid-cols-2 gap-2 mt-3">
+        <div className="fit-grid grid grid-cols-2 gap-2 mt-3">
           {card.items.map((item) => (
+            <ClosetFit key={item.item_id} item={item} language={language} className="min-w-0 text-xs bg-surface rounded-xl p-2">
             <a
-              key={item.item_id}
               href={item.product_url || "#"}
               target="_blank"
               rel="noreferrer"
-              className="text-xs bg-surface rounded-xl p-2 hover:opacity-80 transition-opacity"
+              className="block hover:opacity-80 transition-opacity"
             >
               <ProductImage itemId={item.item_id} category={item.category} title={item.title_vi} className="h-28 w-full rounded mb-1" />
               <p className="font-medium capitalize text-ink truncate">
@@ -375,6 +378,7 @@ export default function ChatPage() {
                 {item.store_name} - {item.price_vnd.toLocaleString()} VND
               </p>
             </a>
+            </ClosetFit>
           ))}
         </div>
       </div>

@@ -30,6 +30,7 @@ def _web_link(url: object) -> str:
 def match(req: CatalogMatchRequestDTO) -> CatalogMatchResponseDTO:
     """Search by attributes only; the request has no room for photos, names or the closet."""
     from outfitmatch.catalog_match import PieceQuery, match_catalog
+    from outfitmatch.kb.wardrobe_adapter import wardrobe_dict
     from outfitmatch.quiz.sizing import suggest_size
     from outfitmatch.server.deps import get_graph
 
@@ -37,7 +38,7 @@ def match(req: CatalogMatchRequestDTO) -> CatalogMatchResponseDTO:
     result = match_catalog(get_graph()._items.values(), query, limit=req.limit)
     items = []
     for found in result.matches:
-        store, wardrobe = found.item.store, found.wardrobe
+        store = found.item.store
         sizes = [str(size) for size in store.get("sizes_in_stock") or []]
         items.append(
             CatalogItemDTO(
@@ -58,15 +59,9 @@ def match(req: CatalogMatchRequestDTO) -> CatalogMatchResponseDTO:
                     req.weight_kg,
                     sizes,
                 ),
+                # The color that matched, not the main one.
                 wardrobe=WardrobeAttributesDTO(
-                    category=wardrobe.category,
-                    color_hex=found.color_hex,
-                    formality=wardrobe.formality,
-                    warmth=wardrobe.warmth,
-                    wearable_open=wardrobe.wearable_open,
-                    short=wardrobe.short,
-                    skirt=wardrobe.skirt,
-                    sandal=wardrobe.sandal,
+                    **{**wardrobe_dict(found.item), "color_hex": found.color_hex}
                 ),
             )
         )

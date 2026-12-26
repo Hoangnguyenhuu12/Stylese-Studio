@@ -292,6 +292,16 @@ Tests: `web/src/lib/wardrobe/taste.test.ts`. Commit: `06ec380`
 
 ---
 
+## closet-fit — "Does It Suit My Closet?" on Recommended Items
+
+- Every item on `/results` and in chat outfit cards has a button that tries it against the closet: new outfits (an estimate), look-alikes already owned, and up to three looks. It is the same answer as in the To buy tab (`closet/shopping/piece-worth.tsx`).
+- `/api/recommend` and the chat's `outfit_cards` now send `wardrobe` with each item (`wardrobe_dict` in `kb/wardrobe_adapter.py`). `web/src/lib/wardrobe/shop-piece.ts` turns that into a closet piece. Chats saved before this change have no `wardrobe`, so the title is read instead.
+- The check runs in the browser; pressing the button sends nothing. It uses the item's main color and names it, or says that the shop gives no color.
+
+Checked on localhost with made-up items only. Tests: `web/src/lib/wardrobe/shop-piece.test.ts`, `tests/test_personal_fit_and_images.py`. Commit: pending
+
+---
+
 ## shop-finds — Real Items in the To Buy Tab
 
 - "Find in shops" on a suggested or hand-written piece opens up to 6 items with current price, store, sizes in stock, the size closest to the user's, and a link to the shop.

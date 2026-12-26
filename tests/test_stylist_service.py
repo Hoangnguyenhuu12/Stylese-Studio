@@ -13,6 +13,8 @@ def _make_item(item_id="IT_00001", price_vnd=100000, sizes=None, title_vi=""):
         item_id=item_id,
         category="top",
         image_path="img.webp",
+        season=[],
+        formality="casual",
         store={
             "title_vi": title_vi,
             "price_vnd": price_vnd,

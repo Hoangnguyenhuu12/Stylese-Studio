@@ -10,6 +10,7 @@ from outfitmatch.server.schemas import (
     ItemCardDTO,
     OutfitCardDTO,
     RecommendRequestDTO,
+    WardrobeAttributesDTO,
 )
 
 router = APIRouter()
@@ -18,6 +19,7 @@ router = APIRouter()
 @router.post("")
 async def recommend(req: RecommendRequestDTO) -> dict[str, Any]:
     """Recommend outfits from a structured request."""
+    from outfitmatch.kb.wardrobe_adapter import wardrobe_dict
     from outfitmatch.pipeline import RecommendRequest, recommend_outfit
     from outfitmatch.quiz.schema import QuizAnswers
     from outfitmatch.server.deps import get_graph, get_stylist_service
@@ -54,6 +56,7 @@ async def recommend(req: RecommendRequestDTO) -> dict[str, Any]:
                 store_name=it.store.get("store_name", ""),
                 product_url=it.store.get("product_url", ""),
                 image_path=it.image_path,
+                wardrobe=WardrobeAttributesDTO(**wardrobe_dict(it)),
             )
             for it in rec.items
         ]

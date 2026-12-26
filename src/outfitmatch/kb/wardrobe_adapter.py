@@ -11,7 +11,7 @@ import json
 import math
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -205,6 +205,14 @@ def to_wardrobe(item: ItemRecord) -> WardrobeAttributes:
         tuple(item.season),
         item.formality,
     )
+
+
+def wardrobe_dict(item: ItemRecord) -> dict[str, Any]:
+    """The attributes sent to the website with an item, in the item's main color."""
+    found = to_wardrobe(item)
+    fields = asdict(found)
+    colors = fields.pop("colors")
+    return {**fields, "color_hex": colors[0] if colors else None}
 
 
 def color_distance(a: str, b: str) -> float:

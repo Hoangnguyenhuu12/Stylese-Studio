@@ -817,6 +817,14 @@ html[data-theme="dark"] .pair-grid { --page:#121212; }
 .shop-list div > span { color:var(--muted); font-size:13px; }
 .shop-list .look-actions { margin:0; }
 .shop-list .look-action:not(.is-main) { background:var(--panel); }
+.fit-button { margin-top:8px; }
+.fit-button[aria-expanded="true"],.look-action.fit-button[aria-expanded="true"]:hover:not(:disabled) { color:var(--bg); background:var(--ink); }
+.fit-row .fit-button { margin-top:0; }
+/* The photo and the text fill the first line, so the button always starts the next one. */
+.fit-row .fit-text { flex:1 0 calc(100% - 76px); max-width:calc(100% - 76px); }
+.fit-grid { grid-auto-flow:dense; }
+.fit-answer.wish-text { grid-column:1/-1; padding:16px; border-radius:16px; background:var(--field); }
+.fit-answer .fit-name { color:var(--ink); font-weight:650; }
 .shop-settings { display:flex; flex-wrap:wrap; gap:12px; margin-top:24px; }
 .shop-settings label { display:grid; flex:0 1 184px; gap:8px; font-size:13px; font-weight:600; }
 .shop-settings p { flex-basis:100%; max-width:70ch; color:var(--muted); font-size:13px; line-height:1.55; }

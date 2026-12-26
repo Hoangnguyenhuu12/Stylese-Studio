@@ -6,6 +6,8 @@ import { API_URL } from "@/lib/api";
 import { usePreferences } from "../components/preferences";
 import { translate } from "../components/translations";
 import { ProductImage } from "../components/product-image";
+import { ClosetFit } from "../components/closet-fit";
+import type { ShopItem } from "@/lib/wardrobe/shop-piece";
 
 type Outfit = {
   outfit_id: string;
@@ -19,6 +21,7 @@ type Outfit = {
     store_name: string;
     product_url: string;
     image_path: string;
+    wardrobe?: ShopItem["wardrobe"];
   }[];
 };
 
@@ -140,12 +143,9 @@ export default function ResultsPage() {
               </p>
               <div className="mt-2 space-y-2">
                 {outfit.items.map((item) => (
-                  <div
-                    key={item.item_id}
-                    className="flex gap-3 items-start pt-2"
-                  >
+                  <ClosetFit key={item.item_id} item={item} language={language} className="fit-row flex flex-wrap gap-3 items-start pt-2">
                     <ProductImage itemId={item.item_id} category={item.category} title={item.title_vi} className="h-16 w-16 shrink-0 rounded-md text-sm" />
-                    <div className="min-w-0">
+                    <div className="fit-text min-w-0">
                       <a
                         href={item.product_url || "#"}
                         target="_blank"
@@ -158,7 +158,7 @@ export default function ResultsPage() {
                         {item.store_name} — {item.price_vnd.toLocaleString()} VND
                       </p>
                     </div>
-                  </div>
+                  </ClosetFit>
                 ))}
               </div>
             </div>

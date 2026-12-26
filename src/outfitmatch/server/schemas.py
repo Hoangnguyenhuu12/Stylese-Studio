@@ -23,6 +23,19 @@ class ChatRequest(BaseModel):
     closet_items: list[dict[str, str]] = Field(default_factory=list, max_length=40)
 
 
+class WardrobeAttributesDTO(BaseModel):
+    """A catalog item in the terms of the personal closet."""
+
+    category: str
+    color_hex: str | None
+    formality: str
+    warmth: str
+    wearable_open: bool
+    short: bool
+    skirt: bool
+    sandal: bool
+
+
 class ItemCardDTO(BaseModel):
     """One item within an outfit."""
 
@@ -33,6 +46,7 @@ class ItemCardDTO(BaseModel):
     store_name: str = ""
     product_url: str = ""
     image_path: str = ""
+    wardrobe: WardrobeAttributesDTO | None = None
 
 
 class OutfitCardDTO(BaseModel):
@@ -125,19 +139,6 @@ class CatalogMatchRequestDTO(BaseModel):
     height_cm: int | None = Field(default=None, ge=80, le=250)
     weight_kg: int | None = Field(default=None, ge=20, le=300)
     limit: int = Field(default=12, ge=1, le=24)
-
-
-class WardrobeAttributesDTO(BaseModel):
-    """A catalog item in the terms of the personal closet."""
-
-    category: str
-    color_hex: str | None
-    formality: str
-    warmth: str
-    wearable_open: bool
-    short: bool
-    skirt: bool
-    sandal: bool
 
 
 class CatalogItemDTO(BaseModel):
