@@ -1,0 +1,102 @@
+{
+  "denim": "#4d6c92",
+  "darker": ["đậm","sẫm","tối","dark","deep"],
+  "lighter": ["nhạt","sáng","pastel","light","pale"],
+  "opens": "sơ mi|somi|flannel|cardigan|gile|ghi lê|oxford|button up",
+  "short": "short|shorts|quần ngắn|quần cộc|đùi|soóc|sooc|lửng|ngố|váy ngắn|mini|miniskirt",
+  "skirt": "váy|skirt|skirts",
+  "sandal": "sandal|sandals|xăng đan|dép|guốc|slides|flip flops",
+  "thin": "mỏng|thin|lightweight",
+  "thick": "=dày|lót lông|lót nỉ|thick|fleece",
+  "colors": [
+    ["đen|black","#1c1c1e"],
+    ["trắng|white","#f7f7f5"],
+    ["trắng kem|trắng ngà|kem|cream|ivory|off white","#f0e6d0"],
+    ["be|beige|nude|màu da","#d9c4a3"],
+    ["ghi|xám|grey|gray","#8e9094"],
+    ["xám than|xám chì|ghi đậm|charcoal","#44474c"],
+    ["bạc|silver","#c3c6ca"],
+    ["nâu|brown|cà phê|coffee|socola|chocolate","#6b4630"],
+    ["nâu bò|tan|camel|nâu da bò|màu da bò","#b07d4b"],
+    ["đỏ|red","#c3272f"],
+    ["đỏ đô|đỏ rượu|đỏ rượu vang|rượu vang|đỏ mận|đỏ bordeaux|bordeaux|burgundy|maroon|wine","#6d1f2e"],
+    ["đỏ gạch|cam đất|nâu đỏ|terracotta|rust","#a34a2f"],
+    ["hồng|pink","#ec9db4"],
+    ["hồng đất|hồng khô|dusty pink","#c08a86"],
+    ["hồng phấn|hồng nhạt|hồng pastel|baby pink","#f5cdd6"],
+    ["hồng cánh sen|hồng đậm|hot pink|fuchsia","#d6297c"],
+    ["cam|orange","#e6762b"],
+    ["san hô|coral","#f0806a"],
+    ["vàng|yellow","#efc53a"],
+    ["vàng gold|vàng đồng|gold|golden","#c9a24a"],
+    ["vàng bò|vàng nâu|vàng mù tạt|mù tạt|mustard","#c7922e"],
+    ["vàng nhạt|vàng bơ|vàng kem","#f5e6a8"],
+    ["tím|purple|violet","#7b4a9e"],
+    ["tím than","#262b48"],
+    ["lavender|tím nhạt|lilac","#c4b1dc"],
+    ["xanh|xanh dương|xanh nước biển|xanh lam|xanh biển|xanh coban|blue","#2f66b0"],
+    ["xanh da trời|xanh nhạt|xanh biển nhạt|sky blue|baby blue","#a5c8e6"],
+    ["xanh navy|xanh than|xanh đen|xanh đậm|navy|navy blue","#1f2a48"],
+    ["xanh lá|xanh lá cây|xanh lục|green","#3b7d4a"],
+    ["xanh lá đậm|xanh lá cây đậm|xanh cổ vịt|forest green","#1f4a3a"],
+    ["xanh rêu|rêu|olive|xanh quân đội|xanh lính|army green","#5d6440"],
+    ["xanh ngọc|teal|turquoise","#2a9d97"],
+    ["xanh mint|mint|bạc hà|xanh bạc hà|xanh pastel","#b4e0cf"],
+    ["xanh bơ|xanh cốm|xanh nõn chuối","#bcd07a"]
+  ],
+  "fabricColors": [
+    ["jean|jeans|denim|quần bò|áo bò|khoác bò|váy bò|yếm bò","#4d6c92"],
+    ["kaki|khaki|chino|chinos","#b9a37d"],
+    ["da bò","#9a673d"]
+  ],
+  "top": [
+    ["thể thao|tập gym|gym|yoga|chạy bộ|đá bóng|bóng đá|bóng rổ|training|running|sport|sports|workout|jersey|athletic","athletic","light"],
+    ["hoodie|hoodies|nỉ|sweatshirt","casual","medium"],
+    ["cardigan|gile|ghi lê|cổ lọ|turtleneck","smart_casual","medium"],
+    ["len|sweater|knit|jumper|pullover","smart_casual","warm"],
+    ["giữ nhiệt|heattech|thermal","casual","medium"],
+    ["flannel|dạ kẻ|jean|jeans|denim|quần bò|áo bò|khoác bò|váy bò|yếm bò","casual","medium"],
+    ["polo","smart_casual","light"],
+    ["thun|phông|tee|t shirt|tshirt|ba lỗ|hai dây|tank|tank top|croptop|crop top","casual","light"],
+    ["dress shirt|tuxedo","formal","light"],
+    ["sơ mi|somi|shirt|oxford|blouse|kiểu|lụa|silk","smart_casual","light"]
+  ],
+  "bottom": [
+    ["thể thao|tập gym|gym|yoga|chạy bộ|đá bóng|bóng đá|bóng rổ|training|running|sport|sports|workout|jersey|athletic|legging|leggings","athletic","light"],
+    ["short|shorts|quần ngắn|quần cộc|đùi|soóc|sooc|lửng|ngố","casual","light"],
+    ["jogger|joggers|nỉ|sweatpants","casual","medium"],
+    ["quần tây|quần âu|tây|slacks|dress pants|suit","formal","light"],
+    ["jean|jeans|denim|quần bò|áo bò|khoác bò|váy bò|yếm bò","casual","medium"],
+    ["nhung tăm|corduroy|len|=dạ|wool","smart_casual","medium"],
+    ["kaki|khaki|chino|chinos|trousers|ống rộng|ống suông|culottes","smart_casual","light"],
+    ["chân váy|váy|skirt","smart_casual","light"]
+  ],
+  "dress": [
+    ["dạ hội|dự tiệc|evening|cocktail|gown|cưới","formal","light"],
+    ["len|knit|sweater","smart_casual","warm"],
+    ["jean|jeans|denim|quần bò|áo bò|khoác bò|váy bò|yếm bò|yếm","casual","medium"],
+    ["thun|ngủ|mặc nhà|hai dây|đi biển|t shirt|tee|sundress","casual","light"],
+    ["","smart_casual","light"]
+  ],
+  "outerwear": [
+    ["phao|puffer|lông vũ|lông cừu|parka|down jacket|béo","casual","warm"],
+    ["thể thao|tập gym|gym|yoga|chạy bộ|đá bóng|bóng đá|bóng rổ|training|running|sport|sports|workout|jersey|athletic","athletic","medium"],
+    ["chống nắng|áo gió|khoác gió|khoác dù|windbreaker|áo mưa|raincoat","casual","light"],
+    ["trench|trench coat","smart_casual","medium"],
+    ["măng tô|=dạ|coat|overcoat|wool","smart_casual","warm"],
+    ["vest|suit|com lê|comple|tuxedo","formal","medium"],
+    ["blazer|cardigan|gile|ghi lê|len","smart_casual","medium"],
+    ["","casual","medium"]
+  ],
+  "shoes": [
+    ["chạy bộ|chạy|đá bóng|bóng đá|bóng rổ|tập gym|gym|running|training","athletic","light"],
+    ["giày tây|oxford|derby|cao gót|gót nhọn|heels|heel|pumps|stiletto","formal","light"],
+    ["boot|boots|bốt|chelsea","smart_casual","medium"],
+    ["loafer|loafers|giày lười|mule|mules|búp bê|ballet|flats|giày da","smart_casual","light"]
+  ],
+  "accessory": [
+    ["cà vạt|nơ|tie|bow tie","formal","light"],
+    ["khăn len|khăn choàng|găng tay|scarf|gloves|mũ len|nón len|beanie","casual","warm"],
+    ["đồng hồ|watch|dây chuyền|vòng cổ|necklace|nhẫn|ring|thắt lưng|dây nịt|belt|clutch|túi xách|handbag|ngọc trai|pearl","smart_casual","light"]
+  ]
+}

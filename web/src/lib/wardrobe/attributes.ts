@@ -195,13 +195,26 @@ function guessType(name: Words, category: ClosetCategory): { formality: Formalit
   const rule = RULES[category].find(([names]) => !names || has(name, names));
   let warmth = WARMTHS.indexOf(rule?.[2] ?? "light");
   if (category !== "shoes" && category !== "accessory") {
-    if (has(name, "mỏng|thin|lightweight")) warmth -= 1;
-    if (has(name, "=dày|lót lông|lót nỉ|thick|fleece")) warmth += 1;
+    if (has(name, THIN)) warmth -= 1;
+    if (has(name, THICK)) warmth += 1;
   }
   return { formality: rule?.[1] ?? "casual", warmth: WARMTHS[Math.max(0, Math.min(2, warmth))] };
 }
 
-const canOpen = (name: Words) => has(name, "sơ mi|somi|flannel|cardigan|gile|ghi lê|oxford|button up") || (has(name, "shirt") && !has(name, "t shirt"));
+const OPENS = "sơ mi|somi|flannel|cardigan|gile|ghi lê|oxford|button up";
+const SHORT = "short|shorts|quần ngắn|quần cộc|đùi|soóc|sooc|lửng|ngố|váy ngắn|mini|miniskirt";
+/** Kept apart in a catalog search: a skirt is no answer to trousers, nor sandals to sneakers. */
+const SKIRT = "váy|skirt|skirts";
+const SANDAL = "sandal|sandals|xăng đan|dép|guốc|slides|flip flops";
+const THIN = "mỏng|thin|lightweight";
+const THICK = "=dày|lót lông|lót nỉ|thick|fleece";
+/**
+ * The word lists the server needs to read catalog items the same way. `rules-export.test.ts` keeps
+ * `src/outfitmatch/kb/wardrobe_rules.json` equal to them.
+ */
+export const WORD_LISTS = { denim: DENIM, darker: DARKER, lighter: LIGHTER, opens: OPENS, short: SHORT, skirt: SKIRT, sandal: SANDAL, thin: THIN, thick: THICK, colors: COLORS, fabricColors: FABRIC_COLORS, types: RULES };
+
+const canOpen = (name: Words) => has(name, OPENS) || (has(name, "shirt") && !has(name, "t shirt"));
 
 export function guessAttributes(item: Described): GuessedAttributes {
   const name = read(item.name);
@@ -250,7 +263,7 @@ export function toPiece(item: ClosetItem): Piece {
     warmth: WARMTHS.indexOf(item.warmth ?? guess.warmth) + 1,
     formality: FORMALITIES.indexOf(item.formality ?? guess.formality) + 1,
     open: category === "top" && (item.wearableOpen ?? guess.wearableOpen),
-    short: bottom && has(name, "short|shorts|quần ngắn|quần cộc|đùi|soóc|sooc|lửng|ngố|váy ngắn|mini|miniskirt"),
+    short: bottom && has(name, SHORT),
     hooded: (category === "top" || category === "outerwear") && has(name, "hoodie|hoodies|hood|hooded|có mũ|có nón|liền mũ"),
     takesBelt: bottom && has(name, JEANS + "|" + CHINOS) && !has(name, "váy|skirt"),
     rainShy: category === "shoes" && !has(name, "nhựa|cao su|rubber|chống nước|waterproof") && has(name, "vải|canvas|converse|vans|da lộn|suede|nubuck|nhung|espadrille|sandal|sandals|xăng đan"),
