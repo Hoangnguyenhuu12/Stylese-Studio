@@ -264,13 +264,13 @@ The plan form uses the same reading for a whole schedule (`web/src/lib/wardrobe/
 - **Collecting**: `sitemap.py` now reads the stock and price of each size, so sold-out YODY items are marked as such the next time the shop is collected. Remove the `UNRELIABLE_PRICES` entry after that.
 - **Still open**: other YODY prices may be out of date and many links are dead; that needs a new collection.
 
-Tests: `tests/kb/test_price_audit.py`, `tests/test_retrieval.py`, `tests/data/scrape/test_sitemap.py`, `tests/test_stylist_guardrails.py`, `web/src/lib/price.test.ts`. Commit: pending
+Tests: `tests/kb/test_price_audit.py`, `tests/test_retrieval.py`, `tests/data/scrape/test_sitemap.py`, `tests/test_stylist_guardrails.py`, `web/src/lib/price.test.ts`. Commit: `9774a67`
 
 ---
 
 ## chat-wearer — Men's or Women's Clothes in the Chat
 
-"Mình là nữ, tìm đồ đi làm" used to return men's outfits: the search tool has no gender argument, so only the quiz counted. `stylist/wearer.py` now reads it from the user's messages with word rules, latest message first, and it counts more than the quiz. "Đi chơi với bạn trai", "nữ tính", "Việt Nam" and "nam nay" are not mistaken for a gender. If it is still unknown, results from the quick reply end with a question about it. The tool format is unchanged, because the LoRA was trained on it. Tests: `tests/test_stylist_wearer.py`, `tests/test_stylist_guardrails.py`. Commit: `e433a90`
+"Mình là nữ, tìm đồ đi làm" used to return men's outfits: the search tool has no gender argument, so only the quiz counted. `stylist/wearer.py` now reads it from the user's messages with word rules, latest message first, and it counts more than the quiz. "Đi chơi với bạn trai", "nữ tính", "Việt Nam" and "nam nay" are not mistaken for a gender. If it is still unknown, results from the quick reply end with a question about it. The tool format is unchanged, because the LoRA was trained on it. A `gender` argument that the model adds by itself is dropped; it used to end the chat with an error. Tests: `tests/test_stylist_wearer.py`, `tests/test_stylist_guardrails.py`. Commit: `e433a90`
 
 ---
 

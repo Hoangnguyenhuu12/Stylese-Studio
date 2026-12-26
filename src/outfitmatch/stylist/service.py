@@ -374,6 +374,9 @@ class StylistService:
 
         payload = self._extract_tool_call(response)
         if payload is not None:
+            if isinstance(payload.get("arguments"), dict):
+                # Models add this on their own; it is already read from the user's words above.
+                payload["arguments"].pop("gender", None)
             ok, errors = self._validate_tool_call(payload)
             if not ok:
                 yield {

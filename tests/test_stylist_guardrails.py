@@ -184,3 +184,10 @@ def test_the_reply_says_which_prices_are_unknown():
     assert outfit_price_text(outfit(0, 200_000, 0)) == "từ 200,000 VND, 1 món chưa rõ giá"
     assert outfit_price_text(outfit(0, 0, 0)) == "chưa rõ giá"
     assert outfit_price_text(outfit(0, 0), "en") == "price unknown"
+
+
+def test_a_gender_added_by_the_model_does_not_break_the_search():
+    call = CALL.replace('"office"', '"office", "gender": "men"')
+    kinds, text = local_chat([call])
+    assert kinds == ["token", "outfit_cards", "done"]
+    assert "đồ **nữ**" in text
