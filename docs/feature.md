@@ -292,6 +292,17 @@ Tests: `web/src/lib/wardrobe/taste.test.ts`. Commit: `06ec380`
 
 ---
 
+## catalog-match — Real Items for a Missing Piece
+
+- `src/outfitmatch/kb/wardrobe_adapter.py` describes a catalog item in the closet's terms: color names to hex, title to type and warmth (corrected by the season tag), bags as accessories. The word lists live in `web/src/lib/wardrobe/attributes.ts` and are exported to `wardrobe_rules.json`. After changing them run `npx vitest run rules-export -u` in `web/`; shared examples check that both sides agree.
+- `src/outfitmatch/catalog_match.py` filters by category, stock, wearer, kind (shorts, skirt, sandal), formality within one step, and current price. It then ranks by color, formality, warmth and price. It never substitutes another kind: `emptied_by` names the filter that left nothing, and `color_matched: false` says that only other colors were left.
+- `POST /api/catalog/match` accepts attributes only and refuses unknown fields, so photos, item names and the closet cannot be sent by mistake.
+- The proposed `ITEM_SUBTYPE` list is not approved, so finer kinds such as polo and T-shirt are told apart only by formality and whether they can be worn open.
+
+Checked with made-up catalogs only (5000 items: about 0.3 s for the first search, a few ms after). When jeans have no matching blue, gray ranks first; review with the real catalog. The website does not call it yet. Tests: `tests/test_catalog_match.py`, `tests/kb/test_wardrobe_adapter.py`, `web/src/lib/wardrobe/rules-export.test.ts`. Commit: pending
+
+---
+
 ## vocab-web-export — One Vocabulary for Python and the Website
 
 `scripts/export_vocab_ts.py` writes `web/src/lib/vocab.generated.ts` from `vocab.py`. `tests/test_export_vocab_ts.py` fails when the file is out of date. `WEATHER`, `WARMTH` and `WARDROBE_CONTEXT` are for the personal closet only. Commit: `af05d6b`

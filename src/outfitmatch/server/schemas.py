@@ -4,9 +4,13 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
-Gender = Literal["men", "women", "unisex", "kid"]  # mirrors vocab.GENDER (checked by tests)
+# These mirror vocab.py (checked by tests).
+Gender = Literal["men", "women", "unisex", "kid"]
+ItemCategory = Literal["top", "bottom", "dress", "outerwear", "shoes", "bag", "accessory"]
+Formality = Literal["athletic", "casual", "smart_casual", "formal"]
+Warmth = Literal["light", "medium", "warm"]
 
 
 class ChatRequest(BaseModel):
@@ -101,3 +105,61 @@ class ItemDetailDTO(BaseModel):
     body_shapes_fit: list[str] = []
     season: list[str] = []
     outfit_ids: list[str] = []
+
+
+class CatalogMatchRequestDTO(BaseModel):
+    """POST /api/catalog/match — attributes of one piece. Unknown fields are refused."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    category: ItemCategory
+    color_hex: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    formality: Formality | None = None
+    warmth: Warmth | None = None
+    wearable_open: bool | None = None
+    short: bool | None = Field(default=None, description="Ends above the knee")
+    skirt: bool | None = None
+    sandal: bool | None = None
+    gender: Gender | None = None
+    price_max: int | None = Field(default=None, gt=0)
+    height_cm: int | None = Field(default=None, ge=80, le=250)
+    weight_kg: int | None = Field(default=None, ge=20, le=300)
+    limit: int = Field(default=12, ge=1, le=24)
+
+
+class WardrobeAttributesDTO(BaseModel):
+    """A catalog item in the terms of the personal closet."""
+
+    category: str
+    color_hex: str | None
+    formality: str
+    warmth: str
+    wearable_open: bool
+    short: bool
+    skirt: bool
+    sandal: bool
+
+
+class CatalogItemDTO(BaseModel):
+    """One real item to buy. ``price_vnd`` is the current price, None when unknown."""
+
+    item_id: str
+    catalog_category: str
+    title_vi: str
+    price_vnd: int | None
+    store_name: str
+    product_url: str
+    has_image: bool
+    gender: str
+    sizes_in_stock: list[str]
+    suggested_size: str | None
+    wardrobe: WardrobeAttributesDTO
+
+
+class CatalogMatchResponseDTO(BaseModel):
+    """``emptied_by`` names the filter that left nothing: tell the user, do not substitute."""
+
+    items: list[CatalogItemDTO]
+    total: int
+    color_matched: bool
+    emptied_by: str | None = Field(description="category, gender, kind, formality or budget")

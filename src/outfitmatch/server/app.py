@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from outfitmatch.server.deps import lifespan
+from outfitmatch.server.routes.catalog import router as catalog_router
 from outfitmatch.server.routes.chat import router as chat_router
 from outfitmatch.server.routes.health import router as health_router
 from outfitmatch.server.routes.images import router as images_router
@@ -44,4 +45,5 @@ app.include_router(chat_router, prefix="/api/chat", tags=["Chat"])
 app.include_router(recommend_router, prefix="/api/recommend", tags=["Recommend"])
 app.include_router(quiz_router, prefix="/api/quiz", tags=["Quiz"])
 app.include_router(outfits_router, prefix="/api/outfits", tags=["Outfits"])
+app.include_router(catalog_router, prefix="/api/catalog", tags=["Catalog"])
 app.include_router(images_router, prefix="/api/images", tags=["Images"])
