@@ -82,8 +82,8 @@ class TestE2ESmoke:
 
         from outfitmatch.server.app import app
 
-        with TestClient(app) as client:
-            resp = client.post("/api/recommend", json={"occasion": "office"})
+        # Not a context manager: startup would replace the mocked graph.
+        resp = TestClient(app).post("/api/recommend", json={"occasion": "office"})
         assert resp.status_code == 200
         data = resp.json()
         assert data["occasion"] == "office"

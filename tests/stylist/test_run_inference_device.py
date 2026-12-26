@@ -15,6 +15,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 _REPO = Path(__file__).resolve().parents[2]
 _SRC = _REPO / "src"
 for _p in (str(_REPO), str(_SRC)):
@@ -98,6 +100,7 @@ def test_system_prompt_forces_tool_call_format():
     assert "wedding" in sp and "minimalist" in sp
 
 
+@pytest.mark.needs_catalog
 def test_execute_tool_call_returns_real_outfit_ids(monkeypatch, tmp_path):
     """The core contract: a valid tool_call -> search_outfits -> real ids."""
     _, graph = m.build_graph_context()  # real local KB (CPU)
@@ -119,6 +122,7 @@ def test_execute_tool_call_returns_real_outfit_ids(monkeypatch, tmp_path):
     assert "occasion=wedding" in brief
 
 
+@pytest.mark.needs_catalog
 def test_format_outfit_shows_real_item_details(monkeypatch):
     """FIX E: output must show title + price + product_url, not generic cats."""
     from outfitmatch.kb.catalog import load_catalog_items
@@ -136,6 +140,7 @@ def test_format_outfit_shows_real_item_details(monkeypatch):
     assert "->" in text  # product_url line
 
 
+@pytest.mark.needs_catalog
 def test_main_end_to_end_with_mocked_model(monkeypatch, capsys):
     """Full main() with a mocked model must print outfit ids to stdout."""
     _patch_model(monkeypatch, WEDDING_CALL)

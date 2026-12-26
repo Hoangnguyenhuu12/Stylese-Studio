@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
+import pytest
 from scripts.data.kb.eval_graph import main as eval_graph_main
 
 from outfitmatch.kb.graph_store import EDGES_PARQUET
@@ -12,6 +13,7 @@ from outfitmatch.kb.graph_store import EDGES_PARQUET
 CATALOG_DIR = Path("data/custom/catalog")
 
 
+@pytest.mark.needs_catalog
 def test_output_csv_writes_all_ablation_metrics(tmp_path: Path) -> None:
     """Running eval_graph --output-csv produces a CSV with all ablation rows."""
     out_csv = tmp_path / "metrics.csv"
@@ -40,6 +42,7 @@ def test_output_csv_writes_all_ablation_metrics(tmp_path: Path) -> None:
     assert "beam=1" in ablations, f"beam=1 ablation missing from {rows}"
 
 
+@pytest.mark.needs_catalog
 def test_csv_has_required_columns(tmp_path: Path) -> None:
     """CSV must contain the required structured columns."""
     out_csv = tmp_path / "cols.csv"
@@ -63,6 +66,7 @@ def test_csv_has_required_columns(tmp_path: Path) -> None:
     assert REQUIRED.issubset(headers), f"Missing columns. Got {headers}"
 
 
+@pytest.mark.needs_catalog
 def test_csv_requires_output_flag(tmp_path: Path, capsys) -> None:
     """Without --output-csv, no CSV file is created."""
     out_csv = tmp_path / "should_not_exist.csv"
@@ -82,6 +86,7 @@ def test_csv_requires_output_flag(tmp_path: Path, capsys) -> None:
     assert rc == 0, "Should still exit 0 without --output-csv"
 
 
+@pytest.mark.needs_catalog
 def test_csv_rows_contain_expected_metrics(tmp_path: Path) -> None:
     """Each ablation should emit rows for catalog_coverage, n_assembled, fitb_recall@5."""
     out_csv = tmp_path / "metrics.csv"
@@ -105,6 +110,7 @@ def test_csv_rows_contain_expected_metrics(tmp_path: Path) -> None:
     assert METRICS.issubset(row_metrics), f"Missing metrics. Have {row_metrics}, want {METRICS}"
 
 
+@pytest.mark.needs_catalog
 def test_eval_graph_exits_1_on_coherence_violation(tmp_path: Path, monkeypatch) -> None:
     """If the graph has coherence violations, eval_graph should exit 1."""
 

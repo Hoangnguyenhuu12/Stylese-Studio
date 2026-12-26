@@ -98,3 +98,4 @@ strict = false
 testpaths = ["tests"]
 pythonpath = ["src", "."]
 asyncio_mode = "auto"
+markers = ["needs_catalog: uses the real catalog, skipped when it is not downloaded"]
