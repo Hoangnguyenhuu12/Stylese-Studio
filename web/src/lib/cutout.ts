@@ -1,8 +1,10 @@
 // Based on "Every outfit you own", Copyright (c) 2026 Javier Recio, MIT. See THIRD_PARTY_NOTICES.md.
 /**
  * Background removal by color, on RGBA pixels. `cutOut` works when the item lies on a plain ground of
- * another color. On a busy or unevenly lit ground it gives up, and `segment` takes over.
+ * another color. Where that tears an item in nearly the color of the ground, `pale` does it again. On a
+ * busy or unevenly lit ground both give up, and `segment` takes over.
  */
+import { clearGround, isTorn, paleGround } from "./pale";
 import { looksPatterned } from "./pattern";
 import { segment } from "./segment";
 
@@ -84,9 +86,17 @@ export function meanColor(data: Uint8ClampedArray, width: number, height: number
 
 export type CutResult = { box: ReturnType<typeof visibleBox>; hex: string; patterned: boolean };
 
+/** Remove a plain ground, keeping fabric in nearly the same color. Returns false, changing nothing, when there is no plain ground. */
+function cutPlain(data: Uint8ClampedArray, width: number, height: number): boolean {
+  const isCut = cutOut(data, width, height), ground = paleGround(data, width, height);
+  if (!ground || (isCut && !isTorn(data, width, height, ground))) return isCut;
+  clearGround(data, width, ground);
+  return true;
+}
+
 /** Cut an item out, in place. `box` is null when the photo should stay as it is. */
 export function cutPixels(data: Uint8ClampedArray, width: number, height: number): CutResult {
-  const isCut = isCutOut(data) || cutOut(data, width, height) || segment(data, width, height);
+  const isCut = isCutOut(data) || cutPlain(data, width, height) || segment(data, width, height);
   const box = isCut ? visibleBox(data, width, height) : null;
   return { box, hex: meanColor(data, width, height, isCut), patterned: looksPatterned(data, width, height, box) };
 }

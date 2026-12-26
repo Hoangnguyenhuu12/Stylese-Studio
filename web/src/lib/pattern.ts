@@ -10,8 +10,8 @@ type Box = { left: number; top: number; width: number; height: number };
 const SIDE = 256, CELL = 16, REACH = 8;
 /** Pixels this close to the outline are ignored, and a square needs this share of the others. */
 const MARGIN = 3, FULL = 0.7;
-/** With fewer squares, little but a print may be left of a badly cut item. */
-const MIN_CELLS = 24;
+/** With fewer squares it is a badly cut item, or a whole person, whose skin and other clothes would count too. */
+const MIN_CELLS = 48;
 /** The square that 40% of the others do not reach must differ this much from its surroundings, in CIELAB. */
 const CALM_SHARE = 0.4, BUSY = 5.8;
 
