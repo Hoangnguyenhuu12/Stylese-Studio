@@ -1,8 +1,9 @@
 // Based on "Every outfit you own", Copyright (c) 2026 Javier Recio, MIT. See THIRD_PARTY_NOTICES.md.
 /**
- * Background removal by color, on RGBA pixels. It works when the item lies on a plain ground of
- * another color. On a busy or unevenly lit ground it gives up and leaves the photo alone.
+ * Background removal by color, on RGBA pixels. `cutOut` works when the item lies on a plain ground of
+ * another color. On a busy or unevenly lit ground it gives up, and `segment` takes over.
  */
+import { segment } from "./segment";
 
 /** Distances in RGB space, and shares of the photo. */
 const NEAR_EDGE = 34, NEAR = 20, FADING = 46, STEP = 6;
@@ -84,6 +85,6 @@ export type CutResult = { box: ReturnType<typeof visibleBox>; hex: string };
 
 /** Cut an item out, in place. `box` is null when the photo should stay as it is. */
 export function cutPixels(data: Uint8ClampedArray, width: number, height: number): CutResult {
-  const isCut = isCutOut(data) || cutOut(data, width, height);
+  const isCut = isCutOut(data) || cutOut(data, width, height) || segment(data, width, height);
   return { box: isCut ? visibleBox(data, width, height) : null, hex: meanColor(data, width, height, isCut) };
 }

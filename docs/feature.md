@@ -286,7 +286,8 @@ Not included: real products, prices and sizes from the catalog, and AI opinions.
 
 Adding a photo removes its background in the browser; nothing is uploaded and no model is downloaded. The item form previews the result, and a checkbox switches back to the photo. Photos already in the closet can be cut out by editing the item.
 
-- `web/src/lib/cutout.ts` is ported from "Every outfit you own" by Javier Recio and gives the same pixels as the original function on the test pictures. It spreads inwards from the border by color, so it needs a plain ground in another color. On a busy or unevenly lit ground it changes nothing and the photo is used. Deep shadows and ground enclosed by the item (inside a bag handle) stay.
+- `web/src/lib/cutout.ts` is ported from "Every outfit you own" by Javier Recio and gives the same pixels as the original function on the test pictures. It spreads inwards from the border by color, so it needs a plain ground in another color. On a busy or unevenly lit ground it changes nothing and `segment.ts` takes over. Deep shadows and ground enclosed by the item (inside a bag handle) stay.
+- `web/src/lib/segment.ts` handles ordinary photos: dark corners, a creased sheet, tiles, a wooden floor of one tone. It learns the ground colors from the edge of the photo, corrects for uneven light, and separates item and ground in a few rounds (about half a second). When the two look too much alike, the photo is used as it is. Known limit: on a floor of clearly different colors, or a patterned rug, some of the floor can stay on the item; the user can switch the cutout off in the preview.
 - `removeBackground` in `web/src/lib/image.ts` also trims the empty space around the item.
 - The full photo is kept as `originalImageId` next to the cutout and is part of the backup file. This about doubles the storage a photo takes.
 
