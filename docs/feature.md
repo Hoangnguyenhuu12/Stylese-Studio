@@ -281,6 +281,23 @@ Tests: `web/src/lib/closet.test.ts`, `web/src/lib/wardrobe/*.test.ts`, including
 
 ---
 
+## web-closet-taste — Quiz Answers in the Closet Matcher
+
+- `web/src/lib/wardrobe/taste.ts` adds up to 0.5 points for a favorite color (one piece is enough) and a favorite style. That is less than the gap between two tiers, so the occasion and weather still decide. No outfit is added or removed.
+- Colors are compared by their nearest name. Distance alone confused black with navy.
+- Styles used: minimalist, elegant, casual, sporty, streetwear (hoods only). Korean, vintage and feminine cannot be read from a closet item and are ignored.
+- Used in Outfits, the top by bottom table, the look editor's shuffle and "What to wear today". Plans, shopping advice and the rating page leave it out.
+
+Tests: `web/src/lib/wardrobe/taste.test.ts`. Commit: pending
+
+---
+
+## vocab-web-export — One Vocabulary for Python and the Website
+
+`scripts/export_vocab_ts.py` writes `web/src/lib/vocab.generated.ts` from `vocab.py`. `tests/test_export_vocab_ts.py` fails when the file is out of date. `WEATHER`, `WARMTH` and `WARDROBE_CONTEXT` are for the personal closet only. Commit: pending
+
+---
+
 ## web-closet-plan-shopping — Plans, Shopping List, Sample Closet and Guide
 
 Four parts of the closet that work from rules only, on the device, with no AI and no store catalog.

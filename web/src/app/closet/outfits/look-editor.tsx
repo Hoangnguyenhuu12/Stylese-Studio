@@ -8,6 +8,7 @@ import type { Piece, Slots, WardrobeContext, Weather } from "@/lib/wardrobe/type
 import { localDate, recentWear } from "@/lib/wardrobe/wear";
 import { ClosetImage } from "../closet-image";
 import type { Label, Language } from "./labels";
+import { useTaste } from "../../components/taste";
 import { LookActions } from "./look-actions";
 import { LookBoard } from "./look-board";
 import { PieceGlyph } from "./piece-glyph";
@@ -25,6 +26,7 @@ export function LookEditor({ initial, pieces, photos, context, weather, language
   const [slots, setSlots] = useState(initial);
   useEffect(() => { dialog.current?.showModal(); }, []);
   // Ordered once, for the outfit as it was opened, so choices do not move while they are being picked.
+  const taste = useTaste();
   const rows = useMemo(() => ROWS.map((row) => ({ ...row, options: slotOptions(initial, row.slot, pieces, { context, weather }) })), [initial, pieces, context, weather]);
   const { wears, hidden } = useClosetState();
   const [locked, setLocked] = useState<string[]>([]);
@@ -42,7 +44,7 @@ export function LookEditor({ initial, pieces, photos, context, weather, language
   }
   function shuffle() {
     const shown = [...seen, coreKey(slots)];
-    const next = shuffleLook(slots, shown, pieces, { context, weather, keep, worn: recentWear(wears, localDate()) }, new Set(hidden.map((look) => look.id)));
+    const next = shuffleLook(slots, shown, pieces, { context, weather, keep, worn: recentWear(wears, localDate()), taste }, new Set(hidden.map((look) => look.id)));
     if (!next) { setStuck(true); return; }
     // Every match has been shown: start a new round.
     setSeen(shown.includes(next.key) ? [] : shown);

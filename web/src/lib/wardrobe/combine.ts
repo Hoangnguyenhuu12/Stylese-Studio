@@ -3,6 +3,7 @@ import { hashText, pickAccessories } from "./accessories";
 import { toneReader } from "./color";
 import { layerPenalty, localPenalty, outfitWarmth, scoreClothes, shoeValue, type ScoreContext } from "./score";
 import { assignSlots, canCover, isPullover, layerRank } from "./slots";
+import { tasteReader } from "./taste";
 import { CONTEXT_TARGETS, FORMALITY_TOLERANCE, LIMITS, VIETNAM_RULES, WARMTH_TARGETS, WEIGHTS, type ContextTarget, type LocalRules } from "./tuning";
 import type { LayerChoice, MatchRequest, Piece, Slots } from "./types";
 
@@ -30,6 +31,8 @@ export function combine(pieces: Piece[], request: MatchRequest, options: Combine
   const cold = weather === "cold";
   const tone = toneReader();
   const context: ScoreContext = { formality, warmth: WARMTH_TARGETS[weather], weather, worn, tone, rules };
+
+  const liking = request.taste ? tasteReader(request.taste, tone) : null;
 
   const byId = new Map(pieces.map((piece) => [piece.id, piece]));
   const kept = [...new Set(request.keep)].map((id) => byId.get(id)).filter((piece) => piece !== undefined);
@@ -102,6 +105,7 @@ export function combine(pieces: Piece[], request: MatchRequest, options: Combine
       let score = scoreClothes(clothes, context);
       for (const part of layerPenalty(base, layer, over, context)) score -= part;
       score -= localPenalty(clothes, shoes, context);
+      if (liking) score += liking(clothes);
       found.push({ base, bottom, layers, shoes, score, warmth: outfitWarmth(clothes) });
     }
   }

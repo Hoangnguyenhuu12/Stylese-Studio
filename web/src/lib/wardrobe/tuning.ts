@@ -82,6 +82,9 @@ export const LOCAL_WEIGHTS = {
   lightLongBottom: { lightnessAbove: 0.7, penalty: 0.5 },
 } as const;
 
+/** Together less than the first of TIER_GAPS, so taste alone never moves an outfit up a whole tier. */
+export const TASTE_WEIGHTS = { color: 0.3, style: 0.2 } as const;
+
 /**
  * Lowest and highest formality that suit an occasion, from FORMALITY_OCCASIONS in vocab.py.
  * Workout is not in vocab.py.

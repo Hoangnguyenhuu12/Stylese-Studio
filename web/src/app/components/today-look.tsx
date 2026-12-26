@@ -18,6 +18,7 @@ import { CONTEXT_LABELS, WEATHER_LABELS, type Language } from "../closet/outfits
 import { LookCard } from "../closet/outfits/look-card";
 import { LookEditor } from "../closet/outfits/look-editor";
 import { UndoHide, type HiddenNow } from "../closet/outfits/undo-hide";
+import { useTaste } from "./taste";
 
 /** "What to wear today": the outfit marked for today, or a suggestion from the closet. */
 export function TodayLook({ language }: { language: Language }) {
@@ -29,16 +30,17 @@ export function TodayLook({ language }: { language: Language }) {
   const [editing, setEditing] = useState<Slots | null>(null);
   const [justHidden, setJustHidden] = useState<HiddenNow | null>(null);
   const today = localDate();
+  const taste = useTaste();
   const pieces = useMemo(() => items.map(toPiece), [items]);
   const photos = useMemo(() => new Map(items.map((item) => [item.id, photoOf(item)])), [items]);
   const { ideas, gap } = useMemo(() => {
     const ids = new Set(hidden.map((look) => look.id));
-    const request: MatchRequest = { context, weather, worn: recentWear(wears, today) };
+    const request: MatchRequest = { context, weather, worn: recentWear(wears, today), taste };
     const looks = buildLooks(pieces, request);
     const all = toIdeas(looks, pieces, request, ids);
     // The best group that still has outfits left.
     return { ideas: all.filter((idea) => idea.tier === all[0].tier), gap: findGap(looks, pieces, request) };
-  }, [pieces, context, weather, wears, hidden, today]);
+  }, [pieces, context, weather, wears, hidden, today, taste]);
   if (status !== "ready") return null;
 
   const log = wears.find((wear) => wear.date === today);

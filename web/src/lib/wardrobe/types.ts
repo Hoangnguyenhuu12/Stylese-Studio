@@ -1,15 +1,17 @@
 /** Shared types of the outfit matcher. Enum values follow `src/outfitmatch/vocab.py`. */
 import type { ClosetCategory } from "../closet-db";
+import type { Taste } from "./taste";
+import { FORMALITY, WARMTH, WEATHER, type WARDROBE_CONTEXT } from "../vocab.generated";
 
-export const FORMALITIES = ["athletic", "casual", "smart_casual", "formal"] as const;
+export const FORMALITIES = FORMALITY;
 export type Formality = (typeof FORMALITIES)[number];
-export const WARMTHS = ["light", "medium", "warm"] as const;
+export const WARMTHS = WARMTH;
 export type Warmth = (typeof WARMTHS)[number];
-export const WEATHERS = ["hot", "mild", "cool", "cold", "rainy"] as const;
+export const WEATHERS = WEATHER;
 export type Weather = (typeof WEATHERS)[number];
-/** `OCCASION` in vocab.py, plus "workout", which only the personal closet uses. */
-export const CONTEXTS = ["cafe_hangout", "office", "interview", "school", "date", "party", "wedding", "home_casual", "travel", "workout"] as const;
-export type WardrobeContext = (typeof CONTEXTS)[number];
+export type WardrobeContext = (typeof WARDROBE_CONTEXT)[number];
+/** Every occasion, in the order the menus show them. */
+export const CONTEXTS = ["cafe_hangout", "office", "interview", "school", "date", "party", "wedding", "home_casual", "travel", "workout"] as const satisfies readonly WardrobeContext[];
 
 export type AccessoryKind = "bracelet" | "necklace" | "watch" | "glasses" | "ring" | "belt" | "hat" | "bag" | "other";
 
@@ -62,4 +64,6 @@ export type MatchRequest = {
   layers?: LayerChoice;
   /** How recently or often each item was worn; higher makes it less likely. */
   worn?: Record<string, number>;
+  /** From the quiz. Breaks near ties; the occasion and the weather still decide. */
+  taste?: Taste | null;
 };

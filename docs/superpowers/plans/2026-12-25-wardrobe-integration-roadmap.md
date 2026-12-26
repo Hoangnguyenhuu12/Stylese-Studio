@@ -291,13 +291,14 @@ GĐ 0 Nền ─► GĐ 1 Tủ đồ ─► GĐ 2 Ghép bộ ─┬─► GĐ 3 N
 
 ### Giai đoạn 0: Nền ổn định · S
 
-- [ ] Đưa thư mục vào git; chốt nhánh. `CLAUDE.md` đang ghi cả `main` lẫn `git push origin Model`.
+- [x] Đưa thư mục vào git; chốt nhánh: làm thẳng trên `Main`.
 - [ ] Đặt `HF_TOKEN` có quyền, tải catalog thật, chạy lại toàn bộ test và `eval_graph`; ghi số làm mốc.
 - [x] **Chốt G0:** tác giả đồng ý bằng văn bản (§2.1); đã ghi nguồn (§2.4).
 - [x] Tạo dữ liệu so sánh từ hàm gốc (§2.3): `web/scripts/matcher-golden.mjs`.
 - [x] Thêm Vitest cho `web/` (`npm test`).
-- [ ] Đưa test, lint và build của `web/` vào CI.
-- [ ] Thêm từ vựng §3.2, `scripts/export_vocab_ts.py`, test chống lệch.
+- [x] Đưa test, lint và build của `web/` vào CI. Test cần catalog thật được bỏ qua khi máy không có dữ liệu.
+- [x] Thêm `WEATHER`, `WARMTH`, `WARDROBE_CONTEXT`, `scripts/export_vocab_ts.py`, test chống lệch.
+- [ ] `ITEM_SUBTYPE`: chờ người phụ trách dữ liệu duyệt danh sách ở §3.2.
 
 **Xong khi:** test Python xanh với dữ liệu thật, `/results` ra sản phẩm và ảnh thật, CI chạy cả hai phía.
 
@@ -345,7 +346,9 @@ So bộ luật với thứ tự ngẫu nhiên và với bản bỏ từng thành
 
 **Công cụ chấm ✅:** `closet/rate/page.tsx`, `lib/wardrobe/rating.ts`. Chọn đều theo dịp, thời tiết và ba nhóm điểm; xuất JSON và CSV.
 
-**Chưa làm:** chấm 100 bộ ở trên, nên trọng số trong `tuning.ts` mới là ước lượng; điểm cộng theo gu trong quiz.
+**Gu trong quiz ✅:** `lib/wardrobe/taste.ts`, điểm cộng nhỏ theo màu và phong cách yêu thích.
+
+**Chưa làm:** chấm 100 bộ ở trên, nên trọng số trong `tuning.ts` mới là ước lượng.
 
 **Xong khi:**
 - Không có bộ sai cấu trúc trong test sinh ngẫu nhiên; cùng đầu vào cho cùng kết quả.

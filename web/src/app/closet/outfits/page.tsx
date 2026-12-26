@@ -11,6 +11,7 @@ import { restoreLook } from "@/lib/wardrobe/edit";
 import { CONTEXTS, WEATHERS, type LayerChoice, type MatchRequest, type Slots, type WardrobeContext, type Weather } from "@/lib/wardrobe/types";
 import { localDate, recentWear } from "@/lib/wardrobe/wear";
 import { usePreferences } from "../../components/preferences";
+import { TasteNote, useTaste } from "../../components/taste";
 import { ClosetImage } from "../closet-image";
 import { ClosetTabs } from "../closet-tabs";
 import { GapNote } from "./gap-note";
@@ -49,12 +50,13 @@ export default function OutfitsPage() {
   const [editing, setEditing] = useState<Slots | null>(null);
   const [justHidden, setJustHidden] = useState<HiddenNow | null>(null);
   const today = localDate();
+  const taste = useTaste();
 
   const pieces = useMemo(() => items.map(toPiece), [items]);
   const photos = useMemo(() => new Map(items.map((item) => [item.id, photoOf(item)])), [items]);
   // Items can be deleted in another tab while they are chosen here.
   const keep = useMemo(() => chosen.filter((id) => photos.has(id)), [chosen, photos]);
-  const request = useMemo<MatchRequest>(() => ({ context, weather, layers, keep, worn: recentWear(wears, today) }), [context, weather, layers, keep, wears, today]);
+  const request = useMemo<MatchRequest>(() => ({ context, weather, layers, keep, worn: recentWear(wears, today), taste }), [context, weather, layers, keep, wears, today, taste]);
   const allLooks = useMemo(() => buildLooks(pieces, request), [pieces, request]);
   const ideas = useMemo(() => toIdeas(allLooks, pieces, request, new Set(hidden.map((look) => look.id))), [allLooks, pieces, request, hidden]);
   const grid = useMemo(() => view === "grid" ? outfitGrid(pieces, request, new Set(hidden.map((look) => look.id))) : null, [view, pieces, request, hidden]);
@@ -92,7 +94,7 @@ export default function OutfitsPage() {
       <div className="outfit-summary"><p role="status"><strong>{vi ? `${grid.rows.length} áo × ${grid.bottoms.length} quần hoặc chân váy` : `${grid.rows.length} ${grid.rows.length === 1 ? "top" : "tops"} × ${grid.bottoms.length} ${grid.bottoms.length === 1 ? "bottom" : "bottoms"}`}</strong></p><p>{vi ? "Món dễ phối nhất nằm ở góc trên bên trái. Bấm một ô để xem cả bộ, đổi món hoặc lưu lại. Bảng này không có váy liền." : "The easiest pieces to match are at the top left. Select a pair to see the whole outfit, change it or save it. Dresses are not in this table."}</p></div>
       {grid.rows.length ? <OutfitGridTable grid={grid} photos={photos} language={language} onOpen={setEditing} /> : <div className="folder-empty glass-panel"><p>{vi ? "Chưa có cặp áo và quần nào hợp điều kiện này. Bỏ bớt món đã chọn hoặc đổi bộ lọc nhé." : "No top and bottom fit these filters. Clear a chosen piece or change the filters."}</p></div>}
     </> : <>
-    <div className="outfit-summary"><p role="status"><strong>{vi ? `${ideas.length} bộ đồ` : `${ideas.length} ${ideas.length === 1 ? "outfit" : "outfits"}`}</strong>{alike > 0 && (vi ? ` · gộp ${alike} bộ gần giống` : ` · ${alike} near-identical grouped in`)}{washing > 0 && (vi ? ` · bỏ qua ${washing} món đang giặt` : ` · ${washing} in the wash left out`)}{skipped > 0 && (vi ? ` · ${skipped} bộ đã ẩn` : ` · ${skipped} hidden`)}</p><p>{vi ? "Ghép theo luật màu, thời tiết và độ trang trọng. Độ ấm và độ trang trọng được đoán từ tên món; nếu sai, bạn sửa ở từng món trong tủ." : "Matched by rules for color, weather and formality. Warmth and formality are guessed from item names; correct them on each item if needed."}</p>{uncut > 0 && <p>{vi ? `${uncut} ảnh quần áo chưa tách nền, nên bộ có món đó xếp theo ô thay vì chồng lớp. ` : `${uncut} clothing ${uncut === 1 ? "photo still has its" : "photos still have their"} background, so outfits with them are shown side by side. `}<Link href="/closet" className="inline-action">{vi ? "Sửa món để tách nền" : "Edit an item to remove it"}</Link></p>}</div>
+    <div className="outfit-summary"><p role="status"><strong>{vi ? `${ideas.length} bộ đồ` : `${ideas.length} ${ideas.length === 1 ? "outfit" : "outfits"}`}</strong>{alike > 0 && (vi ? ` · gộp ${alike} bộ gần giống` : ` · ${alike} near-identical grouped in`)}{washing > 0 && (vi ? ` · bỏ qua ${washing} món đang giặt` : ` · ${washing} in the wash left out`)}{skipped > 0 && (vi ? ` · ${skipped} bộ đã ẩn` : ` · ${skipped} hidden`)}</p><p>{vi ? "Ghép theo luật màu, thời tiết và độ trang trọng. Độ ấm và độ trang trọng được đoán từ tên món; nếu sai, bạn sửa ở từng món trong tủ." : "Matched by rules for color, weather and formality. Warmth and formality are guessed from item names; correct them on each item if needed."}</p><TasteNote taste={taste} language={language} />{uncut > 0 && <p>{vi ? `${uncut} ảnh quần áo chưa tách nền, nên bộ có món đó xếp theo ô thay vì chồng lớp. ` : `${uncut} clothing ${uncut === 1 ? "photo still has its" : "photos still have their"} background, so outfits with them are shown side by side. `}<Link href="/closet" className="inline-action">{vi ? "Sửa món để tách nền" : "Edit an item to remove it"}</Link></p>}</div>
     {visible === 0 && <div className="folder-empty glass-panel"><p>{skipped > 0 ? (vi ? "Mọi bộ hợp điều kiện này đều đã ẩn. Bạn xem lại ở mục Đã ẩn." : "You have hidden every outfit that fits. They are under Hidden.") : keep.length ? (vi ? "Những món đã chọn chưa ghép được thành bộ. Bỏ bớt một món hoặc đổi điều kiện nhé." : "These pieces do not make an outfit. Remove one or change the filters.") : (vi ? "Chưa có bộ nào hợp điều kiện này. Thử dịp, thời tiết hoặc lớp khoác khác nhé." : "No outfit fits these filters. Try another occasion, weather or layer choice.")}</p></div>}
     {gap && <GapNote gap={gap} context={context} weather={weather} language={language} />}
     {(gap ? [0] : [0, 1, 2]).map((tier) => {
