@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 
 from outfitmatch.kb.schema import ItemRecord
-from outfitmatch.kb.wardrobe_adapter import color_distance, describe, to_wardrobe
-from outfitmatch.vocab import FORMALITY_SET, WARMTH
+from outfitmatch.kb.wardrobe_adapter import color_distance, describe, read_cut, to_wardrobe
+from outfitmatch.vocab import CUT, FORMALITY_SET, WARMTH
 
 EXAMPLES = json.loads(
     (Path(__file__).parents[1] / "data/wardrobe_adapter_examples.json").read_text(encoding="utf-8")
@@ -28,7 +28,34 @@ def test_same_answers_as_the_website(example):
         "wearableOpen": found.wearable_open,
         "short": found.short,
         "kind": found.kind,
+        "cut": read_cut(example["name"]),
     } == {key: value for key, value in example.items() if key not in ("category", "name", "color")}
+
+
+@pytest.mark.parametrize(
+    ("title", "description", "cut"),
+    [
+        ("Áo thun", "Kiểu dáng: Dáng vừa/ Regular fit", "regular"),
+        ("Áo thun", "Form: Boxy, vai rộng", "loose"),
+        ("Áo sơ mi", "Phom Perfect Fit suông rộng", "loose"),
+        ("Áo sơ mi slim fit", "Phom suông rộng", "slim"),  # the title wins
+        ("Quần tây", "Dáng ôm, tôn dáng", "slim"),
+        ("Áo thun", "Phối cùng quần baggy hoặc skinny.", None),
+        ("Áo thun", "Không ôm sát cơ thể. Dáng suông.", "regular"),
+        ("Áo kiểu", "Tay suông dài, cổ rộng", None),
+        ("Áo khoác", "Chun tay ôm chắc chắn", None),
+        ("Áo thun", "Bảng size S / M / L (form rộng cho người thích thoải mái)", None),
+        ("Đầm mini", "Vải đứng form vừa phải", None),
+        ("Áo thun", "", None),
+    ],
+)
+def test_cut_from_what_the_shop_says(title, description, cut):
+    assert read_cut(title, description) == cut
+
+
+def test_every_cut_in_the_word_list_is_in_the_vocabulary():
+    rules = json.loads(Path("src/outfitmatch/kb/wardrobe_rules.json").read_text(encoding="utf-8"))
+    assert tuple(cut for cut, _ in rules["cuts"]) == CUT
 
 
 def _item(title: str, category: str = "top", **kwargs) -> ItemRecord:

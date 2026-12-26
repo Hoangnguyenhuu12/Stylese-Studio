@@ -183,3 +183,19 @@ def test_incremental_anchor_build_keeps_old_edges():
 
     union = {(edge.src_id, edge.dst_id) for edge in (*old_edges, *inc_edges)}
     assert union == {("i1", "i2"), ("i1", "i3"), ("i2", "i3")}
+
+
+def test_load_graph_leaves_out_edges_between_men_and_women(tmp_path):
+    genders = {"man": "men", "woman": "women", "any": "unisex"}
+    items = [_item(item_id, "top") for item_id in genders]
+    for item in items:
+        item.gender = genders[item.item_id]
+    path = tmp_path / "edges.parquet"
+    pairs = [("any", "man"), ("any", "woman"), ("man", "woman")]
+    write_edges([Edge(a, b, "top", "bottom", 0.5) for a, b in pairs], path)
+
+    graph = load_graph(path, items=items)
+
+    assert graph.edge_weight("any", "man") == 0.5
+    assert graph.edge_weight("any", "woman") == 0.5
+    assert graph.edge_weight("man", "woman") is None

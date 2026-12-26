@@ -29,7 +29,7 @@ def _web_link(url: object) -> str:
 @router.post("/match")
 def match(req: CatalogMatchRequestDTO) -> CatalogMatchResponseDTO:
     """Search by attributes only; the request has no room for photos, names or the closet."""
-    from outfitmatch.catalog_match import PieceQuery, match_catalog
+    from outfitmatch.catalog_match import PieceQuery, item_cut, match_catalog
     from outfitmatch.kb.wardrobe_adapter import wardrobe_dict
     from outfitmatch.quiz.sizing import suggest_size
     from outfitmatch.server.deps import get_graph
@@ -59,6 +59,7 @@ def match(req: CatalogMatchRequestDTO) -> CatalogMatchResponseDTO:
                     req.weight_kg,
                     sizes,
                 ),
+                cut=item_cut(found.item),
                 several_colors=len(found.wardrobe.colors) > 1,
                 # The color that matched, not the main one.
                 wardrobe=WardrobeAttributesDTO(

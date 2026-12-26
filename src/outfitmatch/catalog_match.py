@@ -13,7 +13,12 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 
 from outfitmatch.kb.schema import ItemRecord
-from outfitmatch.kb.wardrobe_adapter import WardrobeAttributes, color_distance, to_wardrobe
+from outfitmatch.kb.wardrobe_adapter import (
+    WardrobeAttributes,
+    color_distance,
+    read_cut,
+    to_wardrobe,
+)
 from outfitmatch.retrieval import allowed_genders
 from outfitmatch.vocab import FORMALITY_RANK, FORMALITY_TOLERANCE, WARMTH
 
@@ -23,6 +28,10 @@ SAME_COLOR = 0.12
 _FORMALITY_STEP = 0.15
 _WARMTH_STEP = 0.1
 _OPEN_MISMATCH = 0.05
+#: Another cut than the one asked for, and one the shop does not state.
+_CUT_MISMATCH = 0.15
+_CUT_UNKNOWN = 0.08
+_WITH_CUT = frozenset({"top", "bottom", "dress", "outerwear"})
 #: Shops file many sweaters under outerwear, so a search for a knitted top looks there too.
 _ALSO_LOOK_IN = {("top", "knitwear"): "outerwear"}
 #: A children's size given as an age range, such as 4-5.
@@ -47,6 +56,7 @@ class PieceQuery:
     skirt: bool | None = None
     sandal: bool | None = None
     kind: str | None = None  # one of SEARCH_KINDS
+    cut: str | None = None  # CUT; only ranks, since half the items do not state one
     gender: str | None = None
     price_max: int | None = None
 
@@ -76,6 +86,20 @@ def current_price(item: ItemRecord) -> int:
     full = _amount(item.store.get("price_vnd"))
     sale = _amount(item.store.get("sale_price_vnd"))
     return sale if sale and (sale < full or not full) else full
+
+
+def item_cut(item: ItemRecord) -> str | None:
+    """The cut (``CUT``) the shop gives for a garment, None for shoes and bags."""
+    if item.category not in _WITH_CUT:
+        return None
+    return read_cut(str(item.store.get("title_vi") or ""), str(item.store.get("desc_vi") or ""))
+
+
+def _cut_mismatch(item: ItemRecord, wanted: str | None) -> float:
+    if wanted is None:
+        return 0.0
+    found = item_cut(item)
+    return _CUT_UNKNOWN if found is None else _CUT_MISMATCH * (found != wanted)
 
 
 def _amount(value: object) -> int:
@@ -122,7 +146,7 @@ def match_catalog(items: Iterable[ItemRecord], query: PieceQuery, limit: int = 1
     ranked: list[tuple[float, float, Match]] = []
     for item, found, price in priced:
         color, distance = _closest_color(found.colors, query.color_hex)
-        value = distance + _mismatch(found, query)
+        value = distance + _mismatch(found, query) + _cut_mismatch(item, query.cut)
         ranked.append((distance, value, Match(item, found, price, color)))
     near = [entry for entry in ranked if entry[0] <= SAME_COLOR]
     chosen = near or ranked

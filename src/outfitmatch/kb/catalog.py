@@ -9,6 +9,7 @@ from typing import Any
 
 import pandas as pd
 from scripts.data.scrape.config import STORES_BY_ID
+from scripts.data.scrape.gender_map import infer_gender
 
 from outfitmatch.kb.price_audit import trusted_price
 from outfitmatch.kb.schema import ItemRecord
@@ -44,6 +45,9 @@ def load_catalog_items(
     the canonical schema unchanged. A ``price_vnd`` of 0 means the price is unknown.
     Items with a price from ``UNRELIABLE_PRICES`` count as out of stock.
 
+    Items collected as ``unisex`` are read again with ``infer_gender``: camisoles from women's
+    shops were filed that way. The parquet files stay as they are.
+
     ``genders`` (optional) restricts the returned items to those wearer genders
     (e.g. ``{"men", "women", "unisex"}`` to exclude kids' wear).
     """
@@ -61,12 +65,18 @@ def load_catalog_items(
         gender = str(row.get("gender") or "unisex")
         if gender not in GENDER_SET:
             gender = "unisex"
+        store_id = str(row.get("store_id") or "")
+        title = str(row.get("title_vi") or "")
+        if gender == "unisex":
+            # Also the scraper's word for "could not tell", so the current rules get another look.
+            gender = infer_gender(
+                title, str(row.get("source_product_type") or ""), store_id, category
+            )
         if genders is not None and gender not in genders:
             continue
         formality = str(row.get("formality") or "casual")
         if formality not in FORMALITY_SET:
             formality = "casual"
-        store_id = str(row.get("store_id") or "")
         listed_price = int(row.get("price_vnd") or 0)
         price = trusted_price(store_id, listed_price)
         # A price that only sold-out products have, whatever the stock column says.
@@ -90,7 +100,7 @@ def load_catalog_items(
                     "sale_price_vnd": row.get("sale_price_vnd"),
                     "sku": str(row.get("sku") or ""),
                     "in_stock": in_stock,
-                    "title_vi": str(row.get("title_vi") or ""),
+                    "title_vi": title,
                     "desc_vi": str(row.get("desc_vi") or ""),
                     "colors": _parse_json_list(row.get("colors")),
                     "available_sizes": _parse_json_list(row.get("available_sizes")),

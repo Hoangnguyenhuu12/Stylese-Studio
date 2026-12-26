@@ -2,7 +2,7 @@
 import { OPENS_VALUE } from "./gaps";
 import { shopPiece } from "./shop-piece";
 import type { ShopFind } from "./shop-search";
-import type { Piece } from "./types";
+import type { Cut, Piece } from "./types";
 import { twins, worthReader, type Worth } from "./worth";
 
 type Use = Pick<Worth, "strong" | "opens"> & { partners: Piece[] };
@@ -16,9 +16,10 @@ const soldOut = ({ find }: Fit) => find.sizes_in_stock.length === 0;
 /**
  * `finds` come closest match first, which settles ties. `wanted` is the piece that was searched for:
  * shops file some sweaters under outerwear, and they are tried as what was asked for.
+ * With a `cut`, items of that cut come before those that do not say, and other cuts after both.
  * The page gets a turn between items; `stopped` ends the work early.
  */
-export async function fitFinds(finds: ShopFind[], wanted: Piece, owned: Piece[], stopped = () => false): Promise<Fit[]> {
+export async function fitFinds(finds: ShopFind[], wanted: Piece, owned: Piece[], stopped = () => false, cut?: Cut): Promise<Fit[]> {
   const read = worthReader(owned);
   // Shops sell many items that are the same to the rules, and each try takes a moment in a large closet.
   const known = new Map<string, Use>();
@@ -43,5 +44,6 @@ export async function fitFinds(finds: ShopFind[], wanted: Piece, owned: Piece[],
   // Asked for a second one of something owned, the look-alikes are the right answer and anything else is off the mark.
   const again = twins(wanted, owned).length > 0;
   const repeats = ({ alike }: Fit) => Number(again !== alike.length > 0);
-  return fits.sort((a, b) => Number(soldOut(a)) - Number(soldOut(b)) || repeats(a) - repeats(b) || value(b) - value(a));
+  const offCut = ({ find }: Fit) => (!cut || find.cut === cut ? 0 : find.cut ? 2 : 1);
+  return fits.sort((a, b) => Number(soldOut(a)) - Number(soldOut(b)) || repeats(a) - repeats(b) || offCut(a) - offCut(b) || value(b) - value(a));
 }

@@ -1,6 +1,6 @@
 /** Works out what the outfit matcher needs to know about an item from its name, type and color. */
 import type { ClosetCategory, ClosetItem } from "../closet-db";
-import { FORMALITIES, WARMTHS, type AccessoryKind, type Formality, type Piece, type Warmth } from "./types";
+import { FORMALITIES, WARMTHS, type AccessoryKind, type Cut, type Formality, type Piece, type Warmth } from "./types";
 
 export type Described = Pick<ClosetItem, "name" | "category" | "color">;
 export type GuessedAttributes = { colorHex: string; formality: Formality; warmth: Warmth; wearableOpen: boolean; patterned: boolean };
@@ -231,14 +231,34 @@ const SEARCH_KINDS: Partial<Record<ClosetCategory, [kind: string, names: string]
     ["dress-shoes", "giày tây|oxford|derby|monkstrap|monkstraps|giày da"],
   ],
 };
+/**
+ * How close a garment sits to the body. The word named first decides, and the longest at that place:
+ * "suông rộng" is loose, "suông" alone is not. "ôm" and "rộng" only count next to a word for the cut,
+ * since cuffs hug the wrist and necklines are wide.
+ */
+const CUTS: [cut: Cut, names: string][] = [
+  ["slim", "slim|slimfit|skinny|bodycon|ôm sát|ôm body|ôm dáng|dáng ôm|form ôm|phom ôm|fit ôm|dáng slim|form dáng ôm|phom dáng ôm"],
+  ["regular", "regular|straight|suông|xuông|dáng vừa|ống đứng|ống thẳng|dáng đứng|dáng thẳng"],
+  ["loose", "oversize|oversized|over size|over sized|boxy|relaxed|loose|baggy|wide leg|suông rộng|xuông rộng|suông thụng|dáng rộng|form rộng|phom rộng|fit rộng|ống rộng|ống quần rộng|form áo rộng|phom áo rộng|ống loe rộng"],
+];
 const THIN = "mỏng|thin|lightweight";
 const THICK = "=dày|lót lông|lót nỉ|thick|fleece";
 /**
  * The word lists the server needs to read catalog items the same way. `rules-export.test.ts` keeps
  * `src/outfitmatch/kb/wardrobe_rules.json` equal to them.
  */
-export const WORD_LISTS = { denim: DENIM, darker: DARKER, lighter: LIGHTER, opens: OPENS, short: SHORT, skirt: SKIRT, sandal: SANDAL, thin: THIN, thick: THICK, colors: COLORS, fabricColors: FABRIC_COLORS, types: RULES, kinds: SEARCH_KINDS };
+export const WORD_LISTS = { denim: DENIM, darker: DARKER, lighter: LIGHTER, opens: OPENS, short: SHORT, skirt: SKIRT, sandal: SANDAL, thin: THIN, thick: THICK, colors: COLORS, fabricColors: FABRIC_COLORS, types: RULES, kinds: SEARCH_KINDS, cuts: CUTS };
 
+/** The cut a name speaks of, or undefined when it does not say. */
+export function namesCut(name: string): Cut | undefined {
+  const text = read(name);
+  let best: { start: number; length: number; cut: Cut } | undefined;
+  for (const [cut, names] of CUTS) for (const term of split(names)) {
+    const start = indexOf(text, term), length = term.split(" ").length;
+    if (start >= 0 && (!best || start < best.start || (start === best.start && length > best.length))) best = { start, length, cut };
+  }
+  return best?.cut;
+}
 export const isSkirt = (name: string) => has(read(name), SKIRT);
 export const isSandal = (name: string) => has(read(name), SANDAL);
 /** Which of `KINDS` a name belongs to, or undefined when it does not say. */

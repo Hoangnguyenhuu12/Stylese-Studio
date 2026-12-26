@@ -21,7 +21,12 @@ from typing import TYPE_CHECKING
 
 from outfitmatch.kb.catalog import load_catalog_items
 from outfitmatch.kb.graph_eval import evaluate_graph, summarize_graph_report
-from outfitmatch.kb.graph_store import EDGES_PARQUET, OutfitGraph, read_edges
+from outfitmatch.kb.graph_store import (
+    EDGES_PARQUET,
+    OutfitGraph,
+    drop_gender_clashes,
+    read_edges,
+)
 from outfitmatch.kb.traversal import AssemblyConfig, assemble_outfits
 from outfitmatch.metrics.retrieval import fitb_recall_at_k
 from outfitmatch.vocab import formalities_for_occasion
@@ -170,7 +175,8 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     items = load_catalog_items(args.catalog, args.links, genders={"men", "women", "unisex"})
-    edges = read_edges(args.edges)
+    # The same edges the app uses.
+    edges = drop_gender_clashes(read_edges(args.edges), items)
     graph = OutfitGraph(items, edges)
 
     beam3 = AssemblyConfig(beam=3)

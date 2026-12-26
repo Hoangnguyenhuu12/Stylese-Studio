@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { FINDS_SHOWN, searchShops, shopQuery, type ShopError, type ShopFind, type Shopper, type ShopResult } from "@/lib/wardrobe/shop-search";
+import { FINDS_SHOWN, searchShops, shopQuery, wantedCut, type ShopError, type ShopFind, type Shopper, type ShopResult } from "@/lib/wardrobe/shop-search";
 import { fitFinds, type Fit } from "@/lib/wardrobe/shop-fit";
-import type { Piece } from "@/lib/wardrobe/types";
+import { isClothing } from "@/lib/wardrobe/attributes";
+import type { Cut, Piece } from "@/lib/wardrobe/types";
 import { ProductImage } from "../../components/product-image";
 import { ClosetImage } from "../closet-image";
 import { useClosetPieces } from "../closet-shell";
@@ -10,6 +11,7 @@ import { CONTEXT_LABELS, type Language } from "../outfits/labels";
 import { PieceGlyph } from "../outfits/piece-glyph";
 
 type Text = { vi: string; en: string };
+export const CUT_LABELS: Record<Cut, Text> = { slim: { vi: "Ôm", en: "Slim" }, regular: { vi: "Vừa", en: "Regular" }, loose: { vi: "Rộng", en: "Loose" } };
 const EMPTY: Record<NonNullable<ShopResult["emptied_by"]>, Text> = {
   category: { vi: "Các shop chưa còn món nào thuộc loại này.", en: "The shops have nothing of this type in stock." },
   gender: { vi: "Chưa có món loại này cho lựa chọn ở ô “Tìm cho”.", en: "There is nothing of this type for the choice under “Shop for”." },
@@ -49,6 +51,7 @@ function Find({ find, fit, piece, language }: { find: ShopFind; fit?: Fit; piece
     {find.has_image && find.several_colors && <span>{vi ? "Có nhiều màu, ảnh có thể là màu khác" : "Comes in several colors; the photo may show another"}</span>}
     {find.store_name && <span>{find.store_name}</span>}
     <span>{find.sizes_in_stock.length ? `${vi ? "Còn size" : "In stock"}: ${find.sizes_in_stock.join(", ")}` : vi ? "Chưa rõ size" : "Sizes unknown"}</span>
+    {isClothing(piece.category) && <span>{vi ? "Phom" : "Fit"}: {find.cut ? CUT_LABELS[find.cut][language].toLocaleLowerCase() : vi ? "shop không ghi" : "not stated"}</span>}
     {find.suggested_size && <span>{vi ? "Size gần với bạn nhất" : "Closest to your size"}: {find.suggested_size}</span>}
     {find.product_url && <a className="look-action" href={find.product_url} target="_blank" rel="noopener noreferrer" aria-label={`${vi ? "Xem ở shop" : "View in shop"}: ${find.title_vi}`}>{vi ? "Xem ở shop" : "View in shop"}</a>}
   </li>;
@@ -61,6 +64,7 @@ export function ShopFinds({ id, piece, name, shopper, language }: Props) {
   const vi = language === "vi";
   const { pieces } = useClosetPieces();
   const query = JSON.stringify(shopQuery(piece, shopper));
+  const cut = wantedCut(piece, shopper);
   const [tries, setTries] = useState(0);
   const [answer, setAnswer] = useState<{ query: string; tries: number; result?: ShopResult; error?: ShopError } | null>(null);
   useEffect(() => {
@@ -78,9 +82,9 @@ export function ShopFinds({ id, piece, name, shopper, language }: Props) {
   useEffect(() => {
     if (!result || !pieces.length) return;
     let stopped = false;
-    void fitFinds(result.items, piece, pieces, () => stopped).then((fits) => { if (!stopped) setTried({ result, pieces, fits }); });
+    void fitFinds(result.items, piece, pieces, () => stopped, cut).then((fits) => { if (!stopped) setTried({ result, pieces, fits }); });
     return () => { stopped = true; };
-  }, [result, piece, pieces]);
+  }, [result, piece, pieces, cut]);
   const fits = result && tried?.result === result && tried.pieces === pieces ? tried.fits : null;
   const trying = Boolean(result?.items.length && pieces.length && !fits);
   const shown: { find: ShopFind; fit?: Fit }[] = fits ? fits.map((fit) => ({ find: fit.find, fit })) : (result?.items ?? []).map((find) => ({ find }));

@@ -756,6 +756,10 @@ html[data-theme="dark"] .pair-grid { --page:#121212; }
 .pin-looks { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:16px; padding:0; list-style:none; }
 .pin-looks .outfit-card { height:100%; }
 .pin-use { margin-top:14px; }
+.pin-shop { margin-top:32px; }
+.pin-shop h3 { margin:0 0 6px; font-size:17px; }
+.pin-shop > p { max-width:70ch; margin:0; color:var(--muted); font-size:13px; line-height:1.55; }
+.pin-shop > p a { text-decoration:underline; }
 @media (max-width:760px) { .pin-board { columns:2 130px; column-gap:10px; } .pin-board li { margin-bottom:10px; } .pin-picture img { max-height:38dvh; } }
 @media (forced-colors:active) { .pin-tag { border:1px solid CanvasText; } }
 

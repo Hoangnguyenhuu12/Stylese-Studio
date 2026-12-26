@@ -1,12 +1,14 @@
 /** Shared types of the outfit matcher. Enum values follow `src/outfitmatch/vocab.py`. */
 import type { ClosetCategory } from "../closet-db";
 import type { Taste } from "./taste";
-import { FORMALITY, WARMTH, WEATHER, type WARDROBE_CONTEXT } from "../vocab.generated";
+import { CUT, FORMALITY, WARMTH, WEATHER, type WARDROBE_CONTEXT } from "../vocab.generated";
 
 export const FORMALITIES = FORMALITY;
 export type Formality = (typeof FORMALITIES)[number];
 export const WARMTHS = WARMTH;
 export type Warmth = (typeof WARMTHS)[number];
+export const CUTS = CUT;
+export type Cut = (typeof CUTS)[number];
 export const WEATHERS = WEATHER;
 export type Weather = (typeof WEATHERS)[number];
 export type WardrobeContext = (typeof WARDROBE_CONTEXT)[number];

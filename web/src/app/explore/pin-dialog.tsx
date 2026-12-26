@@ -13,6 +13,7 @@ import { LabelSelect } from "../closet/outfits/label-select";
 import { CONTEXT_LABELS, WEATHER_LABELS } from "../closet/outfits/labels";
 import { LookCard } from "../closet/outfits/look-card";
 import { LookEditor } from "../closet/outfits/look-editor";
+import { PinShop } from "./pin-shop";
 
 type Props = { pin: Pin; label: string; language: "vi" | "en"; onRemove: () => void; onClose: () => void };
 
@@ -69,12 +70,13 @@ export function PinDialog({ pin, label, language, onRemove, onClose }: Props) {
               <LabelSelect label={vi ? "Thời tiết" : "Weather"} value={weather} values={WEATHERS} labels={WEATHER_LABELS} language={language} onChange={setWeather} />
             </div>
             {failed && <p className="form-error" role="alert">{vi ? "Chưa lưu được trên thiết bị. Hãy thử lại." : "Could not save on this device. Try again."}</p>}
-            {far && others.length > 0 && <p className="pin-far" role="status">{vi ? `Tủ của bạn chưa có ${far} gần với màu trong ảnh. Đây là những bộ gần nhất.` : `Your closet has no ${far} close to the color in the picture. These are the nearest outfits.`}</p>}
+            {far && others.length > 0 && <p className="pin-far" role="status">{vi ? `Tủ của bạn chưa có ${far} gần với màu trong ảnh. Đây là những bộ gần nhất, và bạn có thể tìm món màu đó ở shop bên dưới.` : `Your closet has no ${far} close to the color in the picture. These are the nearest outfits; you can look for that color in shops below.`}</p>}
             {rebuilt && !others.length && !chosenKey && <p className="pin-far">{vi ? "Tủ của bạn chưa ghép được bộ nào. " : "Your closet has no full outfit for this yet. "}<Link href="/closet">{vi ? "Thêm áo và quần vào tủ đồ" : "Add a top and a bottom"}</Link></p>}
             <ul className="pin-looks">
               {chosenKey && <li key="chosen"><LookCard {...card} slots={chosen.slots} missing={chosen.missing} tag={vi ? "Bộ bạn đã gắn" : "Your linked outfit"} swap={linkButton(chosen.slots)} onEdit={() => setEditing(chosen.slots)} /></li>}
               {others.map((slots) => <li key={coreKey(slots)}><LookCard {...card} slots={slots} swap={linkButton(slots)} onEdit={() => setEditing(slots)} /></li>)}
             </ul>
+            {colors && <PinShop key={`${colors.upper}${colors.lower}${context}${weather}`} colors={colors} context={context} weather={weather} language={language} />}
           </div>
         </div>
       </div>

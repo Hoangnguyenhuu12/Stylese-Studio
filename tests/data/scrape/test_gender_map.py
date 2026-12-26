@@ -29,6 +29,20 @@ def test_store_default_when_no_title_signal():
     assert infer_gender("Oversized Tee", store_id="dirtycoins") == "unisex"
 
 
+def test_womens_shops_and_camisoles_are_not_unisex():
+    assert infer_gender("Lace Cutwork Cami", store_id="libe_vn") == "women"
+    assert infer_gender("Quần ống rộng", store_id="marc_vn") == "women"
+    assert infer_gender("Áo Hai Dây Cotton", store_id="yody_vn") == "women"
+    assert infer_gender("Áo Phông Dáng Croptop", store_id="yody_vn") == "women"
+
+
+def test_vietnam_and_magnets_do_not_mean_men():
+    assert infer_gender("Áo Polo Nữ Recycle Việt Nam") == "women"
+    assert infer_gender("Túi Nữ Khóa Nam Châm") == "women"
+    assert infer_gender("Áo Thun Việt Nam") == "unisex"
+    assert infer_gender("Áo Polo Nam Việt Nam") == "men"
+
+
 def test_title_token_overrides_store_default():
     # A women's item listed under a menswear-default store still wins via title.
     assert infer_gender("Áo Nữ", store_id="aristino_vn") == "women"

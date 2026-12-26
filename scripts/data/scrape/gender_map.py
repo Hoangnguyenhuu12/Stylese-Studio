@@ -7,8 +7,8 @@ Why this exists:
 
       1. Explicit token in the title / product_type  — "nam", "nữ", "bé trai",
          "unisex", "men", "women", "kid".
-      2. Single-gender brand               — aristino (menswear), rubies &
-         huelleyrose (womenswear), dirtycoins (unisex streetwear).
+      2. Single-gender brand               — aristino (menswear), rubies,
+         huelleyrose, libe, marc & dottie (womenswear), dirtycoins (unisex streetwear).
       3. Category prior                    — a ``dress`` is women's wear.
 
 Returns one of GENDER: ``men | women | unisex | kid``. ``unisex`` is the safe
@@ -20,6 +20,7 @@ Tested standalone — see tests/data/scrape/test_gender_map.py.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 from outfitmatch.vocab import GENDER_SET
 
@@ -30,6 +31,9 @@ STORE_GENDER_DEFAULT: dict[str, str] = {
     "aristino_vn": "men",
     "rubies": "women",
     "huelleyrose": "women",
+    "libe_vn": "women",
+    "marc_vn": "women",
+    "dottie_vn": "women",
     "dirtycoins": "unisex",
     # canifa_vn / yody_vn sell all genders → no default, rely on the title.
 }
@@ -64,9 +68,16 @@ WOMEN_LEANING_MARKERS: tuple[str, ...] = (
     "bikini",
     "yếm nữ",
     "crop top",
+    "croptop",
     "legging",
+    "hai dây",
+    "2 dây",
+    "peplum",
     "công chúa",
 )
+
+# Phrases in which "nam" does not mean men: Vietnam and a magnet.
+_NOT_MEN_RE = re.compile(r"\bviệt nam\b|\bnam châm\b")
 
 
 def _tokens(text: str) -> set[str]:
@@ -80,7 +91,8 @@ def infer_gender(
     category: str | None = None,
 ) -> str:
     """Best-effort wearer gender → one of GENDER (``men|women|unisex|kid``)."""
-    text = f"{title} {product_type}".lower()
+    text = unicodedata.normalize("NFC", f"{title} {product_type}").lower()
+    text = _NOT_MEN_RE.sub(" ", text)
     toks = _tokens(text)
 
     if any(m in text for m in KID_MARKERS) or (toks & KID_TOKENS):

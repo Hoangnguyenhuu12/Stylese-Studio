@@ -173,6 +173,43 @@ def _search_kind(name: _Words, category: str) -> str | None:
     return next((kind for kind, names in rows if not names or _has(name, names)), None)
 
 
+def _cut_pattern(plain: bool) -> re.Pattern[str]:
+    """The word list as one pattern: leftmost wins, then the longest, as on the website."""
+    terms = {
+        _strip(term) if plain else term: cut
+        for cut, names in _RULES["cuts"]
+        for term in names.split("|")
+    }
+    ordered = sorted(terms, key=lambda term: (-len(term.split(" ")), term))
+    groups = (f"(?P<{terms[term]}_{i}>{term})" for i, term in enumerate(ordered))
+    return re.compile(rf"(?<!\S)(?:{'|'.join(groups)})(?!\S)")
+
+
+_CUT_PATTERNS = {plain: _cut_pattern(plain) for plain in (False, True)}
+#: Parts of a description that speak of something else: what the item is not, other clothes to
+#: wear with it, the fabric that keeps its shape, the sleeves, or how to choose a size.
+_NOT_ITS_CUT = re.compile(
+    r"\b(?:không|chẳng|đừng|tránh)(?: quá| bị| gây| hề)? (?:ôm|rộng|bó|suông)[^.,;\n•▶]*"
+    r"|\b(?:phối|mix|kết hợp|mặc|đi|diện) (?:cùng|với|kèm|chung)\b[^.\n•▶]*"
+    r"|\b(?:tay|tay áo)(?: dài| ngắn| lửng)? (?:suông|ôm|rộng|loe|regular)\b"
+    r"|\((?:form|phom|dáng) (?:rộng|ôm)[^)]*\)?"
+)
+
+
+def _find_cut(text: str) -> str | None:
+    words = _read(text)
+    found = _CUT_PATTERNS[words.plain].search(" ".join(words.words))
+    return found.lastgroup.split("_")[0] if found and found.lastgroup else None
+
+
+@lru_cache(maxsize=16384)
+def read_cut(title: str, description: str = "") -> str | None:
+    """How close a garment sits to the body (``CUT``), or None when the shop does not say."""
+    return _find_cut(title) or _find_cut(
+        _NOT_ITS_CUT.sub(" . ", unicodedata.normalize("NFC", description).lower())
+    )
+
+
 @lru_cache(maxsize=16384)
 def describe(
     category: str,

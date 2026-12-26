@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -38,6 +39,8 @@ ITEM_PAYLOAD_INDEX_FIELDS: tuple[str, ...] = (
     "in_stock",
     "store_id",
 )
+
+logger = logging.getLogger(__name__)
 
 _ITEM_POINT_NAMESPACE = "outfitmatch:items"
 
@@ -117,9 +120,26 @@ class OutfitGraph:
         return self._items[item_id]
 
 
+def drop_gender_clashes(edges: list[Edge], items: list[ItemRecord]) -> list[Edge]:
+    """Leave out edges that join men's and women's items.
+
+    ``build_edges`` never makes them, but an edge file older than a gender correction in the
+    catalog loader can still hold some.
+    """
+    genders = {item.item_id: item.gender for item in items}
+    kept = [
+        edge
+        for edge in edges
+        if len({genders.get(edge.src_id), genders.get(edge.dst_id)} - {None, "unisex"}) < 2
+    ]
+    if len(kept) < len(edges):
+        logger.info("left out %d edges between genders", len(edges) - len(kept))
+    return kept
+
+
 def load_graph(edges_path: Path = EDGES_PARQUET, *, items: list[ItemRecord]) -> OutfitGraph:
     """Load an ``OutfitGraph`` from edge parquet plus in-memory item records."""
-    return OutfitGraph(items, read_edges(edges_path))
+    return OutfitGraph(items, drop_gender_clashes(read_edges(edges_path), items))
 
 
 def _item_point_id(item_id: str) -> str:

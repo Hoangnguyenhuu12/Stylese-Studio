@@ -49,6 +49,11 @@
     ["kaki|khaki|chino|chinos","#b9a37d"],
     ["da bò","#9a673d"]
   ],
+  "cuts": [
+    ["slim","slim|slimfit|skinny|bodycon|ôm sát|ôm body|ôm dáng|dáng ôm|form ôm|phom ôm|fit ôm|dáng slim|form dáng ôm|phom dáng ôm"],
+    ["regular","regular|straight|suông|xuông|dáng vừa|ống đứng|ống thẳng|dáng đứng|dáng thẳng"],
+    ["loose","oversize|oversized|over size|over sized|boxy|relaxed|loose|baggy|wide leg|suông rộng|xuông rộng|suông thụng|dáng rộng|form rộng|phom rộng|fit rộng|ống rộng|ống quần rộng|form áo rộng|phom áo rộng|ống loe rộng"]
+  ],
   "kinds": {
     "top": [
       ["knitwear","len|cardigan|gile|ghi lê|sweater|knit|dệt kim"]

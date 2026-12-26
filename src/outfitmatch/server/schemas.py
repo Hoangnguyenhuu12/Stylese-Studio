@@ -11,6 +11,7 @@ Gender = Literal["men", "women", "unisex", "kid"]
 ItemCategory = Literal["top", "bottom", "dress", "outerwear", "shoes", "bag", "accessory"]
 Formality = Literal["athletic", "casual", "smart_casual", "formal"]
 Warmth = Literal["light", "medium", "warm"]
+Cut = Literal["slim", "regular", "loose"]
 Weather = Literal["hot", "mild", "cool", "cold", "rainy"]
 WardrobeContext = Literal[
     "office",
@@ -203,6 +204,7 @@ class CatalogMatchRequestDTO(BaseModel):
     skirt: bool | None = None
     sandal: bool | None = None
     kind: str | None = Field(default=None, description="blazer, knitwear, loafers, heels, ...")
+    cut: Cut | None = Field(default=None, description="Ranks, never filters: many shops do not say")
     gender: Gender | None = None
     price_max: int | None = Field(default=None, gt=0)
     height_cm: int | None = Field(default=None, ge=80, le=250)
@@ -233,6 +235,7 @@ class CatalogItemDTO(BaseModel):
     gender: str
     sizes_in_stock: list[str]
     suggested_size: str | None
+    cut: str | None = Field(description="slim, regular or loose; None when the shop does not say")
     several_colors: bool = Field(description="The photo may show another color than the match")
     wardrobe: WardrobeAttributesDTO
 

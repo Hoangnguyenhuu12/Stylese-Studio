@@ -36,6 +36,11 @@ describe("shop items tried against the closet", () => {
     const [fit] = await fitFinds([find("a", "Áo len", "#d9c4a3", { catalog_category: "outerwear" })], own("Áo len be", "top"), closet);
     expect(fit.partners.map(({ category }) => category)).toContain("bottom");
   });
+  it("puts the wanted cut first, then items that do not say", async () => {
+    const finds = [find("slim", "Quần kaki", "#d9c4a3", { cut: "slim" }), find("unknown", "Quần kaki", "#d9c4a3", { cut: null }), find("loose", "Quần kaki", "#d9c4a3", { cut: "loose" })];
+    expect(ids(await fitFinds(finds, wanted, closet, () => false, "loose"))).toEqual(["loose", "unknown", "slim"]);
+    expect(ids(await fitFinds(finds, wanted, closet))).toEqual(["slim", "unknown", "loose"]);
+  });
   it("stops when the page has moved on", async () => {
     expect(await fitFinds([find("a", "Quần kaki", "#d9c4a3")], wanted, closet, () => true)).toEqual([]);
   });

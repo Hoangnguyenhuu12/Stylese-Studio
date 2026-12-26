@@ -12,7 +12,7 @@ from pathlib import Path
 from outfitmatch import vocab
 
 TARGET = Path(__file__).resolve().parents[1] / "web/src/lib/vocab.generated.ts"
-NAMES = ("FORMALITY", "OCCASION", "STYLE", "WARDROBE_CONTEXT", "WARMTH", "WEATHER")
+NAMES = ("CUT", "FORMALITY", "OCCASION", "STYLE", "WARDROBE_CONTEXT", "WARMTH", "WEATHER")
 
 
 def render() -> str:

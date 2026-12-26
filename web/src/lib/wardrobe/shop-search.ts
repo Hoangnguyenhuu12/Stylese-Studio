@@ -1,14 +1,14 @@
 /** Asks the server for real items like a piece the closet is missing (`POST /api/catalog/match`). */
 import { API_URL } from "../api";
-import { isSandal, isSkirt, searchKind, UNKNOWN_COLOR } from "./attributes";
-import { FORMALITIES, WARMTHS, type Formality, type Piece, type Warmth } from "./types";
+import { isClothing, isSandal, isSkirt, namesCut, searchKind, UNKNOWN_COLOR } from "./attributes";
+import { FORMALITIES, WARMTHS, type Cut, type Formality, type Piece, type Warmth } from "./types";
 
 export const SHOP_GENDERS = ["women", "men", "unisex", "kid"] as const;
 export type ShopGender = (typeof SHOP_GENDERS)[number];
 /** Price limits on offer, in dong. The first two are the tops of the quiz's price ranges. */
 export const PRICE_LIMITS = [300_000, 800_000, 1_500_000] as const;
-/** Who the clothes are for. A missing value means no limit. */
-export type Shopper = { gender?: ShopGender; priceMax?: number; heightCm?: number; weightKg?: number };
+/** Who the clothes are for and how they should sit. A missing value means no limit. */
+export type Shopper = { gender?: ShopGender; cut?: Cut; priceMax?: number; heightCm?: number; weightKg?: number };
 
 const TIER_LIMITS: Record<string, number> = { budget: PRICE_LIMITS[0], mid: PRICE_LIMITS[1] };
 export const FINDS_SHOWN = 6;
@@ -32,9 +32,12 @@ export function readShopper(saved: string | null): Shopper {
 export const canSearch = (piece: Piece) => piece.category !== "accessory" || piece.kind === "bag";
 
 export type ShopQuery = {
-  category: string; color_hex?: string; formality: Formality; warmth?: Warmth; wearable_open?: boolean; short?: boolean; skirt?: boolean; sandal?: boolean; kind?: string;
+  category: string; color_hex?: string; formality: Formality; warmth?: Warmth; wearable_open?: boolean; short?: boolean; skirt?: boolean; sandal?: boolean; kind?: string; cut?: Cut;
   gender?: ShopGender; price_max?: number; height_cm?: number; weight_kg?: number; limit: number;
 };
+
+/** The cut to look for: the one chosen, else the one in the name of the piece. Shoes and bags have none. */
+export const wantedCut = (piece: Piece, { cut }: Shopper): Cut | undefined => (isClothing(piece.category) ? cut ?? namesCut(piece.name) : undefined);
 
 /** What is sent: how the piece looks and whom it is for. Never its name, a photo or the closet. */
 export function shopQuery(piece: Piece, shopper: Shopper): ShopQuery {
@@ -49,13 +52,14 @@ export function shopQuery(piece: Piece, shopper: Shopper): ShopQuery {
     skirt: category === "bottom" ? isSkirt(piece.name) : undefined,
     sandal: category === "shoes" ? isSandal(piece.name) : undefined,
     kind: searchKind(piece.name, category),
+    cut: wantedCut(piece, shopper),
     gender: shopper.gender, price_max: shopper.priceMax, height_cm: shopper.heightCm, weight_kg: shopper.weightKg, limit: FINDS_ASKED,
   };
 }
 
 export type ShopFind = {
   item_id: string; catalog_category: string; title_vi: string; price_vnd: number | null; store_name: string; product_url: string; has_image: boolean;
-  sizes_in_stock: string[]; suggested_size: string | null; several_colors?: boolean; wardrobe: { color_hex: string | null; formality: string; warmth: string; wearable_open: boolean };
+  sizes_in_stock: string[]; suggested_size: string | null; several_colors?: boolean; /** Null when the shop does not say. */ cut?: Cut | null; wardrobe: { color_hex: string | null; formality: string; warmth: string; wearable_open: boolean };
 };
 export type ShopResult = { items: ShopFind[]; total: number; color_matched: boolean; emptied_by: "category" | "gender" | "kind" | "formality" | "budget" | null };
 /** "no-data": the server runs without a product catalog. */

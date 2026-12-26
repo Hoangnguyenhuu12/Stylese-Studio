@@ -14,7 +14,7 @@ from outfitmatch.catalog_match import PieceQuery, current_price, match_catalog
 from outfitmatch.kb.catalog import load_catalog_items
 from outfitmatch.kb.graph_store import OutfitGraph
 from outfitmatch.server import schemas
-from outfitmatch.vocab import FORMALITY, GENDER, ITEM_CATEGORY, WARMTH
+from outfitmatch.vocab import CUT, FORMALITY, GENDER, ITEM_CATEGORY, WARMTH
 
 # id, category, gender, formality, title, colors, price, sale price, in stock
 ROWS = [
@@ -146,6 +146,20 @@ def test_says_which_filter_left_nothing(items, query, reason):
     assert (result.matches, result.emptied_by) == ([], reason)
 
 
+def test_the_wanted_cut_comes_first_and_unknown_cuts_before_other_ones(items):
+    from dataclasses import replace
+
+    chinos = next(item for item in items if item.item_id == "chinos")
+    cuts = {"a": "Dáng ôm", "b": "", "c": "Form: Boxy"}
+    cut_items = [
+        replace(chinos, item_id=key, store={**chinos.store, "desc_vi": text})
+        for key, text in cuts.items()
+    ]
+    beige = {"category": "bottom", "color_hex": "#d9c4a3"}
+    assert _ids(cut_items, **beige) == ["a", "b", "c"]
+    assert _ids(cut_items, **beige, cut="loose") == ["c", "b", "a"]
+
+
 @pytest.fixture
 def client(items):
     from outfitmatch.server.app import app
@@ -160,6 +174,7 @@ def test_endpoint(client):
     assert (data["total"], data["color_matched"], data["emptied_by"]) == (2, True, None)
     [shoes] = data["items"]
     assert shoes["item_id"] == "white_u"
+    assert shoes["cut"] is None, "shoes have no cut"
     assert shoes["product_url"] == "", "only web links are passed on"
     assert shoes["wardrobe"] == {
         "category": "shoes", "color_hex": "#f7f7f5", "formality": "casual",
@@ -185,7 +200,7 @@ def test_endpoint_suggests_a_size_that_is_in_stock(client):
     "extra",
     [{"name": "Áo của tôi"}, {"kind": "Áo của tôi"}, {"photo": "data:"},
      {"color_hex": "red"}, {"category": "hat"}, {"price_max": -1},
-     {"limit": 1000}, {"warmth": "hot"}],
+     {"limit": 1000}, {"cut": "wide"}, {"warmth": "hot"}],
 )  # fmt: skip
 def test_endpoint_refuses_anything_else(client, extra):
     assert client.post("/api/catalog/match", json={"category": "top", **extra}).status_code == 422
@@ -204,6 +219,7 @@ def test_dto_values_match_vocab():
     assert get_args(schemas.Formality) == FORMALITY
     assert get_args(schemas.Warmth) == WARMTH
     assert get_args(schemas.Gender) == GENDER
+    assert get_args(schemas.Cut) == CUT
 
 
 def test_fast_enough_for_the_whole_catalog(items):
@@ -285,3 +301,17 @@ def test_never_offers_underwear_loungewear_or_dresses_filed_as_tops(items):
     bottoms = match_catalog(items, PieceQuery("bottom", gender="women"), limit=24)
     assert [found.item.item_id for found in bottoms.matches] == ["skirt"]
     assert match_catalog(items, PieceQuery("top", gender="women")).emptied_by == "gender"
+
+
+def test_camisoles_collected_as_unisex_are_not_offered_to_men(tmp_path):
+    ids = ["cami", "tee"]
+    pd.DataFrame(
+        {"item_id": ids, "category": "top", "gender": "unisex", "formality": "casual",
+         "title_vi": ["Áo hai dây lụa", "Áo thun trơn"], "image_path": ""}
+    ).to_parquet(tmp_path / "catalog.parquet")  # fmt: skip
+    pd.DataFrame(
+        {"item_id": ids, "store_id": "yody_vn", "price_vnd": 200_000, "in_stock": True}
+    ).to_parquet(tmp_path / "links.parquet")
+    loaded = load_catalog_items(tmp_path / "catalog.parquet", tmp_path / "links.parquet")
+    assert _ids(loaded, category="top", gender="men") == ["tee"]
+    assert set(_ids(loaded, category="top", gender="women")) == {"cami", "tee"}

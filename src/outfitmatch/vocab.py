@@ -169,6 +169,7 @@ FORMALITY_LABELS_VI: dict[str, str] = {
 # Not used by the KB, the search tool or the training data, so they stay out of OCCASION and SEASON.
 WEATHER: tuple[str, ...] = ("hot", "mild", "cool", "cold", "rainy")
 WARMTH: tuple[str, ...] = ("light", "medium", "warm")
+CUT: tuple[str, ...] = ("slim", "regular", "loose")
 WARDROBE_CONTEXT: tuple[str, ...] = (*OCCASION, "workout")
 
 

@@ -6,7 +6,7 @@ import { saveShopNote, type ShopNote } from "@/lib/closet";
 import { needPiece, pieceFromName, PLAN_NEEDS, suggestPieces, type Suggestion } from "@/lib/wardrobe/gaps";
 import { lastDay, planNeeds } from "@/lib/wardrobe/planner";
 import { canSearch, PRICE_LIMITS, readShopper, SHOP_GENDERS, type ShopGender, type Shopper } from "@/lib/wardrobe/shop-search";
-import type { Piece } from "@/lib/wardrobe/types";
+import { CUTS, type Piece } from "@/lib/wardrobe/types";
 import { localDate } from "@/lib/wardrobe/wear";
 import { worthReader, type Worth } from "@/lib/wardrobe/worth";
 import { useSavedAnswers } from "../../components/taste";
@@ -15,7 +15,7 @@ import { NEEDS } from "../outfits/gap-note";
 import { CONTEXT_LABELS, type Language } from "../outfits/labels";
 import { PieceGlyph } from "../outfits/piece-glyph";
 import { UndoBar } from "../undo-bar";
-import { ShopFinds } from "./shop-finds";
+import { CUT_LABELS, ShopFinds } from "./shop-finds";
 
 type Row = Pick<ShopNote, "id" | "name" | "manual"> & { piece?: Piece | null; why: string; /** Only to look at: it is not on the list. */ passing?: boolean };
 
@@ -86,8 +86,9 @@ export function ShopList({ language }: { language: Language }) {
     <form className="shop-add" onSubmit={add}><label>{vi ? "Tự ghi thêm" : "Add your own"}<input className="form-input" value={text} onChange={(e) => setText(e.target.value)} maxLength={80} placeholder={vi ? "Ví dụ: Quần tây xám" : "e.g. Gray dress pants"} /></label><button type="submit" className="glass-button">{vi ? "Thêm" : "Add"}</button></form>
     {[...missing, ...mine, ...trips.flatMap(({ rows }) => rows), ...helpful].some(({ piece }) => piece && canSearch(piece)) && <div className="shop-settings">
       <label>{vi ? "Tìm cho" : "Shop for"}<select className="form-input" value={shopper.gender ?? ""} onChange={(e) => setChanged({ ...changed, gender: SHOP_GENDERS.find((gender) => gender === e.target.value) })}><option value="">{vi ? "Tất cả người lớn" : "All adults"}</option>{SHOP_GENDERS.map((gender) => <option key={gender} value={gender}>{GENDERS[gender][language]}</option>)}</select></label>
+      <label>{vi ? "Phom dáng" : "Fit"}<select className="form-input" value={shopper.cut ?? ""} onChange={(e) => setChanged({ ...changed, cut: CUTS.find((cut) => cut === e.target.value) })}><option value="">{vi ? "Phom nào cũng được" : "Any fit"}</option>{CUTS.map((cut) => <option key={cut} value={cut}>{CUT_LABELS[cut][language]}</option>)}</select></label>
       <label>{vi ? "Giá tối đa" : "Price limit"}<select className="form-input" value={shopper.priceMax ?? ""} onChange={(e) => setChanged({ ...changed, priceMax: Number(e.target.value) || undefined })}><option value="">{vi ? "Không giới hạn" : "No limit"}</option>{PRICE_LIMITS.map((limit) => <option key={limit} value={limit}>{limit.toLocaleString(vi ? "vi-VN" : "en-US")} ₫</option>)}</select></label>
-      <p>{vi ? "Khi bạn bấm Tìm ở shop, Stylese chỉ gửi kiểu, màu, độ ấm và độ trang trọng của món cần tìm, hai lựa chọn này và chiều cao, cân nặng trong hồ sơ để gợi ý size. Việc thử với tủ đồ diễn ra trên máy bạn; tên món, ảnh và tủ đồ không được gửi đi." : "When you press Find in shops, Stylese sends only the kind, color, warmth and formality of the piece, these two choices, and the height and weight in your profile to suggest a size. Trying the items with your closet happens on this device; item names, photos and your closet are not sent."}</p>
+      <p>{vi ? "Khi bạn bấm Tìm ở shop, Stylese chỉ gửi kiểu, màu, phom, độ ấm và độ trang trọng của món cần tìm, ba lựa chọn này và chiều cao, cân nặng trong hồ sơ để gợi ý size. Việc thử với tủ đồ diễn ra trên máy bạn; tên món, ảnh và tủ đồ không được gửi đi." : "When you press Find in shops, Stylese sends only the kind, color, fit, warmth and formality of the piece, these three choices, and the height and weight in your profile to suggest a size. Trying the items with your closet happens on this device; item names, photos and your closet are not sent."}</p>
     </div>}
     {missing.length > 0 && group("missing", vi ? "Tủ đang thiếu" : "Missing from your closet", vi ? "Cho dịp hoặc thời tiết bạn vừa chọn ở phần phối đồ." : "For the occasion or weather you just chose.", list(missing))}
     {mine.length > 0 && group("mine", vi ? "Bạn đã ghi" : "You wrote down", "", list(mine))}
