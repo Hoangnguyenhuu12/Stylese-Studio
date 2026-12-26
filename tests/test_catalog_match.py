@@ -248,3 +248,25 @@ def test_kinds_are_never_mixed_up(items):
     assert _ids(stock, category="shoes", kind="heels") == ["heel"]
     assert sorted(_ids(stock, category="shoes")) == ["heel", "loafer", "unclear"]
     assert match_catalog(stock, PieceQuery("shoes", kind="boots")).emptied_by == "kind"
+
+
+def test_a_sweater_is_found_even_when_filed_under_outerwear(items):
+    from dataclasses import replace
+
+    shirt = next(item for item in items if item.item_id == "shirt")
+
+    def item(item_id: str, category: str, title: str):
+        store = {**shirt.store, "title_vi": title}
+        return replace(shirt, item_id=item_id, category=category, store=store)
+
+    stock = [
+        item("a_filed_apart", "outerwear", "Áo len cổ tròn"),
+        item("b_sweater", "top", "Áo len cổ tròn"),
+        item("jacket", "outerwear", "Áo khoác gió"),
+        item("tee", "top", "Áo thun"),
+    ]
+    sweater = {"category": "top", "warmth": "warm", "kind": "knitwear"}
+    assert _ids(stock, **sweater) == ["a_filed_apart", "b_sweater"], "neither is ranked down"
+    assert match_catalog(stock, PieceQuery(**sweater)).matches[0].item is stock[0]
+    assert sorted(_ids(stock, category="top")) == ["b_sweater", "tee"]
+    assert _ids(stock, category="outerwear", kind="jacket") == ["jacket"]

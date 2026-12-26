@@ -26,6 +26,7 @@ describe("what is sent", () => {
     const kind = (name: string) => shopQuery(named(name), {}).kind;
     expect(["Blazer xanh navy", "Áo khoác cardigan", "Áo khoác đen"].map(kind)).toEqual(["blazer", "knitwear", "jacket"]);
     expect(["Giày lười nâu", "Giày cao gót đen", "Giày Moca"].map(kind)).toEqual(["loafers", "heels", "loafers"]);
+    expect([kind("Áo len đen"), kind("Áo polo len")]).toEqual(["knitwear", "knitwear"]);
     expect([kind("Giày trắng"), kind("Áo thun trắng")]).toEqual([undefined, undefined]);
   });
   it("leaves out a color the name does not give", () => {

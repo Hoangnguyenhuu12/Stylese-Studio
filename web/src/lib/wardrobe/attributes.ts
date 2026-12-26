@@ -206,16 +206,19 @@ const SHORT = "short|shorts|quần ngắn|quần cộc|đùi|soóc|sooc|lửng|n
 /** Kept apart in a catalog search: a skirt is no answer to trousers, nor sandals to sneakers. */
 const SKIRT = "váy|skirt|skirts";
 const SANDAL = "sandal|sandals|xăng đan|dép|guốc|slides|flip flops";
+const KNITWEAR = "len|cardigan|gile|ghi lê|sweater|knit|dệt kim";
 /**
  * Kinds a catalog search never mixes up: a sweater is no answer to a blazer, nor heels to loafers.
  * First match wins. An empty list takes whatever is left; without one the kind stays unknown.
  * Only for searching: this is not the item subtype vocabulary, which has not been agreed on.
  */
 const SEARCH_KINDS: Partial<Record<ClosetCategory, [kind: string, names: string][]>> = {
+  // Other tops stay unknown, so only a search for a sweater is narrowed.
+  top: [["knitwear", KNITWEAR]],
   outerwear: [
     ["blazer", "blazer|vest|suit|suits|com lê|comple|tuxedo"],
     ["sweatshirt", "hoodie|hoodies|sweatshirt|áo nỉ|bộ nỉ"],
-    ["knitwear", "len|cardigan|gile|ghi lê|sweater|knit|dệt kim"],
+    ["knitwear", KNITWEAR],
     ["jacket", ""],
   ],
   shoes: [

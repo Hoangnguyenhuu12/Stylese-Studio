@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from outfitmatch.kb.schema import ItemRecord
 from outfitmatch.kb.wardrobe_adapter import WardrobeAttributes, color_distance, to_wardrobe
@@ -22,6 +22,8 @@ SAME_COLOR = 0.12
 _FORMALITY_STEP = 0.15
 _WARMTH_STEP = 0.1
 _OPEN_MISMATCH = 0.05
+#: Shops file many sweaters under outerwear, so a search for a knitted top looks there too.
+_ALSO_LOOK_IN = {("top", "knitwear"): "outerwear"}
 #: A children's size given as an age range, such as 4-5.
 _AGE_SIZE = re.compile(r"\d{1,2}\s*-\s*\d{1,2}")
 
@@ -87,9 +89,8 @@ def match_catalog(items: Iterable[ItemRecord], query: PieceQuery, limit: int = 1
         gap = FORMALITY_RANK[found.formality] - FORMALITY_RANK[query.formality]
         return abs(gap) <= FORMALITY_TOLERANCE
 
-    left = [
-        item for item in items if item.category == query.category and item.store.get("in_stock")
-    ]
+    categories = {query.category, _ALSO_LOOK_IN.get((query.category, query.kind or ""))}
+    left = [item for item in items if item.category in categories and item.store.get("in_stock")]
     if not left:
         return MatchResult(emptied_by="category")
     left = [item for item in left if item.gender in genders]
@@ -97,7 +98,7 @@ def match_catalog(items: Iterable[ItemRecord], query: PieceQuery, limit: int = 1
         left = [item for item in left if not _sized_by_age(item)]
     if not left:
         return MatchResult(emptied_by="gender")
-    described = [(item, to_wardrobe(item)) for item in left]
+    described = [(item, _describe_as(item, query.category)) for item in left]
     described = [entry for entry in described if _same_kind(entry[1], query)]
     if not described:
         return MatchResult(emptied_by="kind")
@@ -134,6 +135,11 @@ def match_catalog(items: Iterable[ItemRecord], query: PieceQuery, limit: int = 1
         total=len(chosen),
         color_matched=bool(near),
     )
+
+
+def _describe_as(item: ItemRecord, category: str) -> WardrobeAttributes:
+    """Read a sweater filed under outerwear as a top, so both are ranked alike."""
+    return to_wardrobe(item if item.category == category else replace(item, category=category))
 
 
 def _sized_by_age(item: ItemRecord) -> bool:

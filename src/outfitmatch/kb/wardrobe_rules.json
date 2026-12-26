@@ -50,6 +50,9 @@
     ["da bò","#9a673d"]
   ],
   "kinds": {
+    "top": [
+      ["knitwear","len|cardigan|gile|ghi lê|sweater|knit|dệt kim"]
+    ],
     "outerwear": [
       ["blazer","blazer|vest|suit|suits|com lê|comple|tuxedo"],
       ["sweatshirt","hoodie|hoodies|sweatshirt|áo nỉ|bộ nỉ"],
