@@ -2,7 +2,7 @@
 
 The demo diagnosis (`docs/reports/inference_demo_diagnostic.md`) showed that a
 narrow ``price_max`` combined with cheap-sale outliers (e.g. YODY items at 49,000
-VND, which are legit variant-min/sale prices but far below a store's norm) made
+VND, which YODY's pages show for sold-out products, see ``UNRELIABLE_PRICES``) made
 retrieval return only those outliers. Graph items carry no ``original_price_vnd``
 column (only ``price_vnd`` + optional ``sale_price_vnd``), so this audit flags
 items priced below a per-store fraction of that store's median as *outliers*.
@@ -19,6 +19,16 @@ import pandas as pd
 
 # Items priced below this fraction of their store's median price are flagged.
 DEFAULT_OUTLIER_RATIO = 0.2
+
+# (store_id, price) pairs that say nothing about what the item costs. YODY's own pages show
+# 49,000 VND for products that are sold out: 1,110 items here, blazers and leather shoes included.
+# Remove the entry once YODY has been collected again: sold-out items are then marked as such.
+UNRELIABLE_PRICES = frozenset({("yody_vn", 49_000)})
+
+
+def trusted_price(store_id: str, price_vnd: int) -> int:
+    """The price, or 0 (unknown) when this shop is known to show it without meaning it."""
+    return 0 if (store_id, price_vnd) in UNRELIABLE_PRICES else price_vnd
 
 
 @dataclass

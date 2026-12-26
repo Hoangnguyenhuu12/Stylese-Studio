@@ -69,3 +69,31 @@ def test_html_to_raw_uses_sitemap_or_og_metadata_and_price():
     assert raw.images == ["https://cdn.example.com/shirt.jpg"]
     assert raw.min_price_vnd == 249000
     assert raw.product_url == "https://example.com/product/ao-so-mi-nu-lua"
+
+
+def _stock_page(*variants: tuple[str, int, int]) -> str:
+    """A page with escaped product data, as YODY embeds it."""
+    rows = ",".join(
+        f'{{"id":1,"in_stock":{stock},"name":"M","original_price":{full},'
+        f'"original_price_with_symbol":"x","sale_price":{sale}}}'
+        for stock, full, sale in variants
+    )
+    return '<script>push("' + f'{{"variants":[{rows}]}}'.replace('"', '\\"') + '")</script>'
+
+
+def _stock_raw(html: str):
+    return _html_to_raw(
+        html, _store(), "https://example.com/product/ao", sitemap_img="a.jpg", sitemap_title="Áo"
+    )
+
+
+def test_sold_out_products_are_not_reported_as_in_stock():
+    raw = _stock_raw(_stock_page(("false", 49000, 49000), ("false", 49000, 49000)))
+    assert raw is not None and not raw.any_in_stock
+
+
+def test_the_price_comes_from_what_is_in_stock():
+    raw = _stock_raw(_stock_page(("false", 49000, 49000), ("true", 599000, 299500)))
+    assert raw is not None and raw.any_in_stock
+    assert raw.min_price_vnd == 299500
+    assert _stock_raw('{"sale_price":249000}').any_in_stock

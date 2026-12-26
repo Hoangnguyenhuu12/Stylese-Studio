@@ -135,6 +135,8 @@ class StylistService:
 
     @staticmethod
     def _format_tool_result(records: list[Any]) -> str:
+        from outfitmatch.stylist.guardrails import outfit_price_text
+
         if not records:
             return "Không tìm thấy outfit phù hợp trong Knowledge Base với bộ lọc hiện tại."
         lines = [
@@ -142,7 +144,7 @@ class StylistService:
         ]
         for rec in records:
             lines.append(f"- {rec.outfit_id}: {rec.stylist_explanation_vi[:160]}")
-            lines.append(f"  Giá: {rec.price_total_vnd:,} VND | Style: {', '.join(rec.style)}")
+            lines.append(f"  Giá: {outfit_price_text(rec)} | Style: {', '.join(rec.style)}")
             item_parts = []
             for it in getattr(rec, "items", []) or []:
                 store = it.store if isinstance(it.store, dict) else {}

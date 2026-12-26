@@ -5,7 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from outfitmatch.stylist.guardrails import evaluate_fastpath
+from outfitmatch.stylist.guardrails import evaluate_fastpath, outfit_price_text
 from outfitmatch.stylist.service import StylistService
 
 
@@ -173,3 +173,14 @@ def test_a_made_up_outfit_id_is_never_shown():
     kinds, text = local_chat(["Bạn thử bộ O", "F_9", "9999 nhé, ", "đẹp lắm."])
     assert kinds[-1] == "error"
     assert "OF_9" not in text and "đẹp lắm" not in text
+
+
+def test_the_reply_says_which_prices_are_unknown():
+    def outfit(total: int, *prices: int) -> SimpleNamespace:
+        items = [SimpleNamespace(store={"price_vnd": price}) for price in prices]
+        return SimpleNamespace(price_total_vnd=total, items=items)
+
+    assert outfit_price_text(outfit(500_000, 200_000, 300_000)) == "500,000 VND"
+    assert outfit_price_text(outfit(0, 200_000, 0)) == "từ 200,000 VND, 1 món chưa rõ giá"
+    assert outfit_price_text(outfit(0, 0, 0)) == "chưa rõ giá"
+    assert outfit_price_text(outfit(0, 0), "en") == "price unknown"

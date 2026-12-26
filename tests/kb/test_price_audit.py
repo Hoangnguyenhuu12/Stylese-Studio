@@ -9,6 +9,7 @@ from outfitmatch.kb.price_audit import (
     DEFAULT_OUTLIER_RATIO,
     PriceAuditResult,
     flag_price_outliers,
+    trusted_price,
 )
 
 
@@ -57,3 +58,9 @@ def test_flag_price_outliers_missing_columns() -> None:
 
 def test_default_ratio_constant() -> None:
     assert DEFAULT_OUTLIER_RATIO == 0.2
+
+
+def test_the_price_yody_shows_for_sold_out_items_is_unknown():
+    assert trusted_price("yody_vn", 49_000) == 0
+    assert trusted_price("yody_vn", 99_000) == 99_000
+    assert trusted_price("marc_vn", 49_000) == 49_000

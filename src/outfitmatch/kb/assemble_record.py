@@ -157,13 +157,19 @@ def _explain_outfit_vi(items: list[ItemRecord], occasions: list[str], colors: li
     return text + "."
 
 
+def outfit_price_total(items: list[ItemRecord]) -> int:
+    """What the outfit costs, or 0 when the price of any item is unknown."""
+    prices = [int(item.store.get("price_vnd") or 0) for item in items]
+    return sum(prices) if all(prices) else 0
+
+
 def to_outfit_record(items: list[ItemRecord], score: float, *, index: int = 1) -> OutfitRecord:
     """Build an OutfitRecord from graph-assembled items.
 
     FIX D: outfit_id is derived from the item set (stable across runs), NOT the
     positional index. ``index`` is kept for API compatibility but unused for id.
     """
-    price_total = sum(int(item.store.get("price_vnd") or 0) for item in items)
+    price_total = outfit_price_total(items)
     occasions = _outfit_occasions(items)
     colors = _outfit_colors(items)
     return OutfitRecord(
@@ -178,7 +184,7 @@ def to_outfit_record(items: list[ItemRecord], score: float, *, index: int = 1) -
         season=_derive_outfit_seasons(items),
         color_palette=colors,
         price_total_vnd=price_total,
-        price_tier=_price_tier(price_total),
+        price_tier=_price_tier(price_total) if price_total else "",
         has_vn_store=all(bool(item.store.get("product_url")) for item in items),
         stylist_explanation_vi=_explain_outfit_vi(items, occasions, colors),
         gen_method="graph_traversal",

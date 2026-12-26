@@ -6,7 +6,7 @@ import logging
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from outfitmatch.kb.assemble_record import to_outfit_record
+from outfitmatch.kb.assemble_record import outfit_price_total, to_outfit_record
 from outfitmatch.kb.traversal import AssemblyConfig, assemble_outfits
 from outfitmatch.vocab import GENDER_SET, formalities_for_occasion
 
@@ -137,8 +137,11 @@ def search_outfits(
     exclude = {color.lower() for color in request.exclude_colors}
     records: list[OutfitRecord] = []
     for outfit in assemble_outfits(graph, seed_ids, config=config):
-        total_price = sum(int(item.store.get("price_vnd") or 0) for item in outfit.items)
-        if request.price_max is not None and total_price > request.price_max:
+        # An outfit without a known total cannot be promised to fit a budget.
+        if (
+            request.price_max is not None
+            and not 0 < outfit_price_total(outfit.items) <= request.price_max
+        ):
             continue
         if exclude and _has_excluded_color(outfit.items, exclude):
             continue

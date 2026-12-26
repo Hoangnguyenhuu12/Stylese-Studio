@@ -108,3 +108,17 @@ def test_qdrant_filter_seed_ids_returns_anchor_items(tmp_path: Path):
 
     seed_ids = set(qdrant_filter_seed_ids(qdrant_url, occasion="office"))
     assert seed_ids == {"top_ok", "dress_ok"}
+
+
+def test_an_outfit_with_an_unknown_price_never_claims_to_fit_a_budget():
+    items = [_item("t", "top"), _item("b", "bottom", price=0), _item("s", "shoes")]
+    edges = [
+        Edge("b", "t", "bottom", "top", 0.9),
+        Edge("s", "t", "shoes", "top", 0.8),
+        Edge("b", "s", "bottom", "shoes", 0.7),
+    ]
+    graph = OutfitGraph(items, edges)
+    budget = RecommendRequest(occasion="office", price_max=5_000_000)
+    assert search_outfits(budget, graph=graph, seed_ids=["t"]) == []
+    record = search_outfits(RecommendRequest(occasion="office"), graph=graph, seed_ids=["t"])[0]
+    assert (record.price_total_vnd, record.price_tier) == (0, "")

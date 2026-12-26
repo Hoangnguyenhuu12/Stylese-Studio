@@ -38,7 +38,7 @@ def score_outfit_for_preference(outfit: OutfitRecord, pref: PreferenceProfile) -
         )
         score += _COLOR_BOOST * color_matches
 
-    if pref.price_tier and outfit.price_tier != pref.price_tier:
+    if pref.price_tier and outfit.price_tier and outfit.price_tier != pref.price_tier:
         score -= _PRICE_TIER_PENALTY
 
     return score

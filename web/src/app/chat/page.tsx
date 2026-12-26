@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, Fragment } from "react";
 import { API_URL } from "@/lib/api";
+import { outfitPriceText, priceText } from "@/lib/price";
 import { useCloset } from "@/lib/closet";
 import { usePreferences } from "../components/preferences";
 import { translate } from "../components/translations";
@@ -336,7 +337,7 @@ export default function ChatPage() {
           <p className="text-sm text-muted mb-2">{card.explanation_vi}</p>
         )}
         <p className="text-sm font-semibold text-ink">
-          {language === "vi" ? "Tổng" : "Total"}: {card.price_total_vnd.toLocaleString()} VND
+          {language === "vi" ? "Tổng" : "Total"}: {outfitPriceText(card.price_total_vnd, card.items, language)}
         </p>
         {(card.style?.length || card.color_palette?.length) ? (
           <div className="flex flex-wrap gap-1.5 mt-2">
@@ -375,7 +376,7 @@ export default function ChatPage() {
               </p>
               <p className="truncate text-ink">{item.title_vi}</p>
               <p className="text-muted">
-                {item.store_name} - {item.price_vnd.toLocaleString()} VND
+                {item.store_name} - {priceText(item.price_vnd, language)}
               </p>
             </a>
             </ClosetFit>

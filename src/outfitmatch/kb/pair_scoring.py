@@ -24,10 +24,10 @@ class PairScorer(Protocol):
 
 
 def _price_proximity(p1: int, p2: int) -> float:
-    """Return ``1.0`` when equal, trending to ``0`` as prices diverge."""
+    """``1.0`` when equal, trending to ``0`` as prices diverge; ``0.5`` when one is unknown."""
     hi = max(int(p1), int(p2))
     lo = min(int(p1), int(p2))
-    if hi <= 0:
+    if lo <= 0:
         return 0.5
     return lo / hi
 

@@ -10,6 +10,7 @@ from typing import Any
 import pandas as pd
 from scripts.data.scrape.config import STORES_BY_ID
 
+from outfitmatch.kb.price_audit import trusted_price
 from outfitmatch.kb.schema import ItemRecord
 from outfitmatch.vocab import FORMALITY_SET, GENDER_SET, ITEM_CATEGORY_SET
 
@@ -40,7 +41,7 @@ def load_catalog_items(
     The raw catalog keeps product metadata and store links in separate files. Tầng 1
     generation operates on ``ItemRecord`` only, so this function adds useful raw
     fields (title, description, colors, SKU) into ``ItemRecord.store`` while keeping
-    the canonical schema unchanged.
+    the canonical schema unchanged. A ``price_vnd`` of 0 means the price is unknown.
 
     ``genders`` (optional) restricts the returned items to those wearer genders
     (e.g. ``{"men", "women", "unisex"}`` to exclude kids' wear).
@@ -78,7 +79,7 @@ def load_catalog_items(
                     "store_id": store_id,
                     "store_name": store.store_name if store else store_id,
                     "product_url": str(row.get("product_url") or ""),
-                    "price_vnd": int(row.get("price_vnd") or 0),
+                    "price_vnd": trusted_price(store_id, int(row.get("price_vnd") or 0)),
                     "sale_price_vnd": row.get("sale_price_vnd"),
                     "sku": str(row.get("sku") or ""),
                     "in_stock": bool(row.get("in_stock")),

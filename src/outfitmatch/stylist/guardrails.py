@@ -697,6 +697,21 @@ def evaluate_fastpath(
     return None
 
 
+def outfit_price_text(record: Any, language: str = "vi") -> str:
+    """The total to show, or what is known of it when some items have no known price."""
+    if record.price_total_vnd:
+        return f"{record.price_total_vnd:,} VND"
+    prices = [
+        int(item.store.get("price_vnd") or 0) for item in getattr(record, "items", None) or []
+    ]
+    unknown = prices.count(0)
+    if unknown == len(prices):
+        return "price unknown" if language == "en" else "chưa rõ giá"
+    if language == "en":
+        return f"from {sum(prices):,} VND, {unknown} without a known price"
+    return f"từ {sum(prices):,} VND, {unknown} món chưa rõ giá"
+
+
 def format_deterministic_kb_reply(
     records: list[Any],
     request: RecommendRequest,
@@ -739,7 +754,9 @@ def format_deterministic_kb_reply(
                 for it in getattr(rec, "items", [])[:3]
                 if isinstance(getattr(it, "store", None), dict)
             )
-            lines.append(f"- `{rec.outfit_id}` — **{rec.price_total_vnd:,} VND**: {item_names}")
+            lines.append(
+                f"- `{rec.outfit_id}` — **{outfit_price_text(rec, language)}**: {item_names}"
+            )
         if suggested_sizes:
             size_text = ", ".join(f"{k}: {v}" for k, v in suggested_sizes.items())
             lines.append(f"\nSuggested sizes from your profile: **{size_text}**.")
@@ -761,7 +778,7 @@ def format_deterministic_kb_reply(
             for it in getattr(rec, "items", [])[:3]
             if isinstance(getattr(it, "store", None), dict)
         )
-        lines.append(f"- `{rec.outfit_id}` — **{rec.price_total_vnd:,} VND**: {item_names}")
+        lines.append(f"- `{rec.outfit_id}` — **{outfit_price_text(rec, language)}**: {item_names}")
     if suggested_sizes:
         size_text = ", ".join(f"{k}: {v}" for k, v in suggested_sizes.items())
         lines.append(f"\nSize gợi ý theo số đo của bạn: **{size_text}**.")

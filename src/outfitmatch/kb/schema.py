@@ -39,8 +39,8 @@ class OutfitRecord:
     body_shapes_fit: list[str]  # BODY_SHAPE enum values
     season: list[str]  # SEASON enum values
     color_palette: list[str]  # free-form color names (not enum)
-    price_total_vnd: int
-    price_tier: str  # PRICE_TIER enum value
+    price_total_vnd: int  # 0 when the price of an item is unknown
+    price_tier: str  # PRICE_TIER enum value, or "" when the total is unknown
     has_vn_store: bool
 
     stylist_explanation_vi: str  # Vietnamese explanation — display only

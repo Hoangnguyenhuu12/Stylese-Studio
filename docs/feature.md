@@ -255,9 +255,22 @@ The plan form uses the same reading for a whole schedule (`web/src/lib/wardrobe/
 
 ---
 
+## unknown-price — YODY's 49,000 VND
+
+1,110 of 2,301 YODY items cost exactly 49,000 VND in the catalog, blazers and leather shoes included. The collector read the number correctly: YODY's own pages show it for products that are sold out. The collector also marked every item as in stock. In a sample of 90 YODY links (2026-12-26), 65 pages were gone, 22 were sold out and 3 still had stock; all 14 reachable 49,000 VND pages were sold out.
+
+- **Reading**: `UNRELIABLE_PRICES` in `kb/price_audit.py` turns that price into 0, meaning unknown, while the catalog is loaded. The shared parquet files are unchanged.
+- **Showing**: chat and results say "Chưa rõ giá", or "Từ 446,000 VND (2 món chưa rõ giá)" for an outfit. With a budget, outfits with an unknown price are left out.
+- **Collecting**: `sitemap.py` now reads the stock and price of each size, so sold-out YODY items are marked as such the next time the shop is collected. Remove the `UNRELIABLE_PRICES` entry after that.
+- **Still open**: other YODY prices may be out of date and many links are dead; that needs a new collection.
+
+Tests: `tests/kb/test_price_audit.py`, `tests/test_retrieval.py`, `tests/data/scrape/test_sitemap.py`, `tests/test_stylist_guardrails.py`, `web/src/lib/price.test.ts`. Commit: pending
+
+---
+
 ## chat-wearer — Men's or Women's Clothes in the Chat
 
-"Mình là nữ, tìm đồ đi làm" used to return men's outfits: the search tool has no gender argument, so only the quiz counted. `stylist/wearer.py` now reads it from the user's messages with word rules, latest message first, and it counts more than the quiz. "Đi chơi với bạn trai", "nữ tính", "Việt Nam" and "nam nay" are not mistaken for a gender. If it is still unknown, results from the quick reply end with a question about it. The tool format is unchanged, because the LoRA was trained on it. Tests: `tests/test_stylist_wearer.py`, `tests/test_stylist_guardrails.py`. Commit: pending
+"Mình là nữ, tìm đồ đi làm" used to return men's outfits: the search tool has no gender argument, so only the quiz counted. `stylist/wearer.py` now reads it from the user's messages with word rules, latest message first, and it counts more than the quiz. "Đi chơi với bạn trai", "nữ tính", "Việt Nam" and "nam nay" are not mistaken for a gender. If it is still unknown, results from the quick reply end with a question about it. The tool format is unchanged, because the LoRA was trained on it. Tests: `tests/test_stylist_wearer.py`, `tests/test_stylist_guardrails.py`. Commit: `e433a90`
 
 ---
 

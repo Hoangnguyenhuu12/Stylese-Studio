@@ -39,6 +39,12 @@ _PRICE_RE = re.compile(
     r"\"?\s*[:=]\s*\"?(?P<n>\d{5,9})(?:\.0+)?\"?",
     re.IGNORECASE,
 )
+# One size/color of a YODY product: is it in stock, and what does it cost?
+_STOCK_VARIANT_RE = re.compile(
+    r'"in_stock":(?P<stock>true|false)(?:(?!"in_stock":).)*?'
+    r'"original_price":(?P<full>\d+)(?:(?!"in_stock":).)*?"sale_price":(?P<sale>\d+)',
+    re.DOTALL,
+)
 _DISPLAY_PRICE_RE = re.compile(
     r"(?P<n>\d{2,3}(?:[.,]\d{3}){1,2})\s*(?:đ|VND|VNĐ)",
     re.IGNORECASE,
@@ -252,10 +258,12 @@ def _html_to_raw(
     title = sitemap_title or metas.get("og:title") or metas.get("twitter:title")
     desc = metas.get("og:description") or metas.get("twitter:description") or ""
     image = sitemap_img or metas.get("og:image") or metas.get("twitter:image")
-    price = _extract_price(html_text)
-    if not title or not image or not price:
-        return None
     handle = urlparse(product_url).path.rstrip("/").split("/")[-1]
+    variants = _stock_variants(html_text, handle)
+    if not variants and (price := _extract_price(html_text)):
+        variants = [{"sku": handle, "price": price, "available": True}]
+    if not title or not image or not variants:
+        return None
     return RawProduct(
         source_store_id=store.store_id,
         source_product_id=handle,
@@ -266,9 +274,27 @@ def _html_to_raw(
         tags=[],
         description_html=desc,
         images=[image],
-        variants=[{"sku": handle, "price": price, "available": True}],
+        variants=variants,
         product_url=product_url,
     )
+
+
+def _stock_variants(html_text: str, sku: str) -> list[dict[str, Any]]:
+    """Price and stock of each variant, for shops whose pages say so (YODY). Else empty.
+
+    Sold-out variants keep a meaningless 49,000 VND on YODY, so while something is in stock only
+    that is used, and a product with nothing left is reported as not available.
+    """
+    variants = [
+        {
+            "sku": sku,
+            "price": int(m["sale"]),
+            "compare_at_price": int(m["full"]),
+            "available": m["stock"] == "true",
+        }
+        for m in _STOCK_VARIANT_RE.finditer(html_text.replace('\\"', '"'))
+    ]
+    return [variant for variant in variants if variant["available"]] or variants
 
 
 def _extract_price(html_text: str) -> int | None:

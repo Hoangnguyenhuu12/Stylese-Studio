@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { API_URL } from "@/lib/api";
+import { outfitPriceText, priceText } from "@/lib/price";
 import { usePreferences } from "../components/preferences";
 import { translate } from "../components/translations";
 import { ProductImage } from "../components/product-image";
@@ -139,7 +140,7 @@ export default function ResultsPage() {
                 {outfit.explanation_vi}
               </p>
               <p className="text-sm font-semibold mb-3 text-ink">
-                {language === "vi" ? "Tổng" : "Total"}: {outfit.price_total_vnd.toLocaleString()} VND
+                {language === "vi" ? "Tổng" : "Total"}: {outfitPriceText(outfit.price_total_vnd, outfit.items, language)}
               </p>
               <div className="mt-2 space-y-2">
                 {outfit.items.map((item) => (
@@ -155,7 +156,7 @@ export default function ResultsPage() {
                         {item.title_vi}
                       </a>
                       <p className="text-xs text-muted">
-                        {item.store_name} — {item.price_vnd.toLocaleString()} VND
+                        {item.store_name} — {priceText(item.price_vnd, language)}
                       </p>
                     </div>
                   </ClosetFit>
