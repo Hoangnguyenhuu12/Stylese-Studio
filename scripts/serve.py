@@ -10,6 +10,7 @@ uv run re-syncs torch to CPU-only, breaking GPU model loading.
 
 import argparse
 import os
+import sys
 from pathlib import Path
 
 
@@ -33,7 +34,14 @@ def _load_dotenv(env_path: Path) -> None:
 
 
 def main():
-    _load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+    root = Path(__file__).resolve().parents[1]
+    _load_dotenv(root / ".env")
+    # The app imports `scripts`, which is only found from the project root. The variable is for
+    # the child process that --reload starts.
+    sys.path.insert(0, str(root))
+    os.environ["PYTHONPATH"] = os.pathsep.join(
+        filter(None, [str(root), os.environ.get("PYTHONPATH")])
+    )
     parser = argparse.ArgumentParser(description="Start OutfitMatch FastAPI server.")
     parser.add_argument("--host", default="0.0.0.0", help="Bind address")
     parser.add_argument("--port", type=int, default=8000, help="Port")
