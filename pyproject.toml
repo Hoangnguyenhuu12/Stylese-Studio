@@ -19,6 +19,7 @@ dependencies = [
     "huggingface-hub>=0.30",
     "google-genai>=1.0",
     "tenacity>=9.0",
+    "pillow>=11.0",
 ]
 
 [project.optional-dependencies]

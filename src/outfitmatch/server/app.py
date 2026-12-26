@@ -16,6 +16,7 @@ from outfitmatch.server.routes.images import router as images_router
 from outfitmatch.server.routes.outfits import router as outfits_router
 from outfitmatch.server.routes.quiz import router as quiz_router
 from outfitmatch.server.routes.recommend import router as recommend_router
+from outfitmatch.server.routes.wardrobe import router as wardrobe_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -47,3 +48,4 @@ app.include_router(quiz_router, prefix="/api/quiz", tags=["Quiz"])
 app.include_router(outfits_router, prefix="/api/outfits", tags=["Outfits"])
 app.include_router(catalog_router, prefix="/api/catalog", tags=["Catalog"])
 app.include_router(images_router, prefix="/api/images", tags=["Images"])
+app.include_router(wardrobe_router, prefix="/api/wardrobe", tags=["Wardrobe"])

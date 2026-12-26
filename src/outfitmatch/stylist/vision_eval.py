@@ -28,12 +28,27 @@ FIELDS: dict[str, tuple[str, ...]] = {
 #: Share of photos to get right, from the roadmap (stage 4).
 TARGETS: dict[str, float] = {"category": 0.90, "formality": 0.75}
 
+#: What each value covers. The same words as the buttons used to label the photos by hand.
+GUIDE = """\
+category:
+- top: T-shirt, shirt, polo, sweater
+- bottom: any trousers, shorts or skirt
+- dress: one-piece dress, ao dai
+- outerwear: jacket, blazer, puffer
+- shoes: sneakers, sandals, heels
+- bag: handbag, backpack, wallet, pouch
+- accessory: hat, belt, scarf, socks
+formality:
+- athletic: for the gym, running, football
+- casual: T-shirt, jeans, slippers, hoodie
+- smart_casual: shirt, polo, chinos, loafers; for the office or a date
+- formal: suit, dress shoes, evening gown"""
 PROMPT = (
     "The photo shows one clothing item or accessory. Describe that item only, not a person or "
     "the background. Reply with one JSON object and nothing else, with exactly these keys:\n"
     + "\n".join(f'"{name}": one of {", ".join(values)}' for name, values in FIELDS.items())
-    + '\nUse the main color. For formality: "athletic" is for sport, "casual" for everyday, '
-    '"smart_casual" for the office or a date, "formal" for suits and evening wear.'
+    + "\nUse the main color.\n"
+    + GUIDE
 )
 
 
@@ -80,11 +95,23 @@ class FieldScore:
 def score_tags(
     pairs: Iterable[tuple[Mapping[str, str], Mapping[str, str | None]]],
 ) -> dict[str, FieldScore]:
-    """Compare ``(label, prediction)`` pairs. Photos without a label for a field are skipped."""
+    """Compare ``(label, prediction)`` pairs. Photos without a label for a field are skipped.
+
+    ``<field>_also`` in a label may list other right answers, separated by spaces: a grey-blue
+    shirt is fairly called blue or grey.
+    """
     rows = list(pairs)
     scores: dict[str, FieldScore] = {}
     for name in FIELDS:
-        marked = [(label[name], tags.get(name)) for label, tags in rows if label.get(name)]
+        marked = [
+            (
+                label[name],
+                got if got not in (label.get(f"{name}_also") or "").split() else label[name],
+            )
+            for label, tags in rows
+            if label.get(name)
+            for got in [tags.get(name)]
+        ]
         right = sum(want == got for want, got in marked)
         wrong = Counter(f"{want} -> {got}" for want, got in marked if want != got)
         scores[name] = FieldScore(

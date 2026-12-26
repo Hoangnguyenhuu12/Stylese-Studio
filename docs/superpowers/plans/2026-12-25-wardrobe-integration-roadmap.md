@@ -379,9 +379,9 @@ bấm "Tôi đã mua" thì số bộ tăng tương ứng. Có test từ đầu �
 
 | PR | Nội dung | Khi AI lỗi |
 |---|---|---|
-| 4.1 | `stylist/vision.py`, giới hạn dung lượng và số lần gọi, hộp xin đồng ý gửi ảnh | Tắt nút, nói lý do |
-| 4.2 | `POST /api/wardrobe/tag`: đọc ảnh, điền thông tin, người dùng duyệt lại | Nhập tay |
-| 4.3 | `POST /api/wardrobe/style`: mô tả tình huống → 3 bộ | Dùng bộ ghép ở GĐ 2 |
+| 4.1 (máy chủ ✅) | `stylist/vision.py`, giới hạn dung lượng và số lần gọi, hộp xin đồng ý gửi ảnh | Tắt nút, nói lý do |
+| 4.2 (máy chủ ✅, tạm dừng giao diện) | `POST /api/wardrobe/tag`: đọc ảnh, điền thông tin, người dùng duyệt lại | Nhập tay |
+| 4.3 ✅ (không dùng AI) | Mô tả tình huống → chọn dịp, thời tiết rồi dùng bộ ghép ở GĐ 2. Đọc câu ngay trên máy, không gửi gì đi | Người dùng tự chọn |
 | 4.4 | Nhận xét thẳng về một bộ, trả dần từng chữ qua SSE sẵn có | Dùng câu lý do theo luật |
 | 4.5 | "Có nên mua?": đưa số của 3.1 cho AI → mua / cân nhắc / bỏ qua | Vẫn hiện số liệu |
 
@@ -390,6 +390,9 @@ bấm "Tôi đã mua" thì số bộ tăng tương ứng. Có test từ đầu �
 - Tên món và ghi chú là **dữ liệu**, không phải mệnh lệnh; đặt trong khối riêng của câu lệnh và có test chèn lệnh.
 - Bắt đầu bằng nhà cung cấp API. Qwen3-VL của nhóm đọc được ảnh nhưng LoRA hiện huấn luyện cho hội thoại,
   nên cần đo riêng trước khi dùng cho việc gắn nhãn.
+
+**Đo ngày 2026-12-26 (98 ảnh, Qwen3-VL 8B gốc, chưa LoRA):** loại món 85,7% (91,8% khi gộp túi vào phụ kiện như trong tủ đồ), độ trang trọng 66,3%.
+Chưa đạt, nên hộp xin đồng ý và nút đọc ảnh ở 4.1, 4.2 chờ mô hình tốt hơn. Chi tiết: `docs/feature.md`.
 
 **Xong khi:** trên khoảng 100 ảnh đã gắn nhãn tay, đúng loại món ≥ 90% và đúng độ trang trọng ≥ 75%
 (mục tiêu đề xuất, chỉnh sau lần đo đầu); không có mã món lạ nào tới giao diện; tắt khóa AI mọi trang vẫn chạy.

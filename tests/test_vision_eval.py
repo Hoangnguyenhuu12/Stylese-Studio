@@ -106,3 +106,10 @@ def test_unknown_label_stops_the_run(tmp_path):
     sheet.write_text("image,category,formality,color,checked\na.png,shirt,,,yes\n", "utf-8")
     with pytest.raises(SystemExit, match="shirt"):
         script.read_labels(sheet)
+
+
+def test_an_in_between_color_accepts_either_name() -> None:
+    label = {"category": "top", "formality": "casual", "color": "green", "color_also": "blue grey"}
+    answers = [{"color": "grey"}, {"color": "green"}, {"color": "red"}, {"color": None}]
+    score = score_tags([(label, answer) for answer in answers])["color"]
+    assert (score.right, score.total, score.unusable) == (2, 4, 1)

@@ -211,15 +211,45 @@ Scorers: `score_occasion_formality`, `score_body_shape_advice`, `score_season_ad
 
 ## vision-tagging-eval — How Well Qwen3-VL Reads Clothing Photos
 
-Decides whether the team's model may fill in the closet form. No user interface yet, and **no score yet**: labelled photos are still missing.
+Decides whether the team's model may fill in the closet form. **Result: not yet**, so the website has no button for it.
+
+Score on 2026-12-26: base `qwen3-vl:8b-instruct-q4_K_M` (no LoRA) on 98 catalog photos labelled by one person.
+
+| | Round 1 | Round 2, with the labelling guide in the prompt | Website's own guess from the full product name | Target |
+|---|---|---|---|---|
+| Category | 84.7% | 85.7% | - | 90% |
+| Category, bags counted as accessories as in the closet | 90.8% | 91.8% (85-96%) | 95.9% | - |
+| Formality | 63.3% | 66.3% (57-75%) | 65.3% | 75% |
+| Formality at most one step off | 96.9% | 99.0% | - | - |
+| Main color, either name accepted for in-between shades | 85.4% | 85.4% | - | - |
+
+About 12 s per photo on a laptop. Round 2 uses the same photos, so it may be slightly flattering; the prompt was changed once and not tuned further. A name says more than the photo, so reading photos would only help with items that have no name, and then only for the category. Shop photos on models are the usual cause of category mistakes. Labels are not tracked by Git.
 
 - `src/outfitmatch/stylist/vision_eval.py`: the prompt, strict reading of the answer (values outside `vocab.py` count as wrong) and the scores for category, formality and main color with a 95% range. Targets: category 90%, formality 75%.
 - `scripts/stylist/eval_vision_tagging.py sheet` picks about 100 catalog photos spread over the categories. The catalog's own values are only suggestions: they come from product titles, so a person has to check each row.
+- An optional `color_also` column lists other right answers for shades between two colors.
 - `... run --model <name> --base-url <url>` asks any OpenAI-compatible server (Ollama on this computer, or vLLM for the LoRA) and writes `data/eval/vision_tagging/report_<name>.json`. The folder is not tracked by Git.
 
 Trial run on 2026-12-26 (not a score): base `qwen3-vl:8b-instruct-q4_K_M` in Ollama on a laptop with 4 GB of graphics memory and 16 GB of RAM. Four simple drawings (bag, trousers, dress, top) all came back as valid JSON with the expected category and color. The first took 45 s including loading, the others 12 to 15 s. About a quarter of the model fitted on the graphics card, and free RAM fell to 0.8 GB, so close other programs before a long run. The LoRA has not been tried.
 
 Tests: `tests/test_vision_eval.py`. Commit: `8d77174`
+
+---
+
+## wardrobe-photo-tag — Endpoint That Reads One Clothing Photo (Off)
+
+`POST /api/wardrobe/tag` takes one picture as the request body and returns `category` and `formality`; `GET` says whether it is on and whether photos leave the server. Nothing on the website calls it until a model passes the evaluation above.
+
+- Off unless `VISION_MODEL` and `VISION_API_BASE` are set (see `.env.example`). The chat provider's settings are never used, so photos cannot reach a provider chosen for text.
+- Photos are re-encoded to at most 768 px, which drops hidden data such as location. They are not stored or logged.
+- Limits: 4 MB, 40 megapixels, JPEG/PNG/WebP, 10 photos a minute and 300 a day per server process (several processes each have their own count).
+- Code: `stylist/vision.py` (shared with the evaluation, so what is measured is what runs), `server/routes/wardrobe.py`. Tests: `tests/test_vision.py`. Commit: pending
+
+---
+
+## outfit-situation — Describe Where You Are Going
+
+On the outfits page a sentence such as "Tối mai đi đám cưới, trời se lạnh" sets the occasion, the weather, layers and any closet item named in full. The filters show what was understood and can be changed. It works from word lists on the device (`web/src/lib/wardrobe/situation.ts`), in Vietnamese with or without accents and in English; nothing is sent. When a sentence names two occasions, the first one counts. Wishes such as "kín đáo" are not understood. Tests: `situation.test.ts`. Commit: pending
 
 ---
 
@@ -321,6 +351,7 @@ Checked on localhost with a made-up catalog only (3000 items); no real product p
 - `POST /api/catalog/match` accepts attributes only and refuses unknown fields, so photos, item names and the closet cannot be sent by mistake.
 - Kinds that are never mixed up: shorts, skirts and sandals; for outerwear blazer, sweatshirt, knitwear and jacket; for tops only knitwear; for shoes heels, boots, loafers, mules, flats, sneakers and dress shoes. They are read from the name with `SEARCH_KINDS` in `attributes.ts`. When a shoe's name does not say its kind, it only shows in searches without one.
 - The proposed `ITEM_SUBTYPE` list is not approved, so `vocab.py` is unchanged and tops such as polo and T-shirt are told apart only by formality and whether they can be worn open.
+- `several_colors` marks products sold in more than one color: the catalog has one photo per product, so it may show another color than the one that matched.
 
 Checked with the real catalog (`Nhimhocai/stylese-vn-fashion-v2`, 7817 items, 7363 in stock): about 2 s for the first search of a category, 5-20 ms after. A search for a knitted top also looks among the 114 knits that the catalog files under outerwear; the data itself is unchanged. Known gaps: no women's loafers in the catalog; 1662 YODY items are marked in stock with no size left. The To buy tab calls it (see `shop-finds`). Tests: `tests/test_catalog_match.py`, `tests/kb/test_wardrobe_adapter.py`, `web/src/lib/wardrobe/rules-export.test.ts`. Commit: `957f94e`, `4deb728`
 

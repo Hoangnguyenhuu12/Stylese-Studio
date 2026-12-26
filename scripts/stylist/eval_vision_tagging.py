@@ -14,9 +14,8 @@ continues where it left off.
 from __future__ import annotations
 
 import argparse
-import base64
 import csv
-import io
+import hashlib
 import json
 import os
 import statistics
@@ -25,8 +24,8 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from PIL import Image, ImageOps
 
+from outfitmatch.stylist.vision import ask_about_photo
 from outfitmatch.stylist.vision_eval import (
     FIELDS,
     PROMPT,
@@ -39,7 +38,6 @@ from outfitmatch.stylist.vision_eval import (
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "data/custom/catalog/catalog_metadata.parquet"
 FOLDER = ROOT / "data/eval/vision_tagging"
-MAX_SIDE = 768
 
 
 def make_sheet(catalog: Path, sheet: Path, count: int, seed: int) -> int:
@@ -73,41 +71,14 @@ def read_labels(sheet: Path) -> list[dict[str, str]]:
     return rows
 
 
-def encode_photo(path: Path) -> str:
-    """Shrink and re-encode, which also drops hidden data such as the place it was taken."""
-    with Image.open(path) as photo:
-        picture = ImageOps.exif_transpose(photo).convert("RGBA")
-    picture.thumbnail((MAX_SIDE, MAX_SIDE))
-    ground = Image.new("RGB", picture.size, "white")
-    ground.paste(picture, mask=picture.getchannel("A"))
-    buffer = io.BytesIO()
-    ground.save(buffer, "JPEG", quality=90)
-    return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode()
-
-
-def ask(client: httpx.Client, model: str, path: Path) -> str:
-    """One photo, one answer."""
-    content: list[dict[str, Any]] = [
-        {"type": "image_url", "image_url": {"url": encode_photo(path)}},
-        {"type": "text", "text": PROMPT},
-    ]
-    body = {
-        "model": model,
-        "messages": [{"role": "user", "content": content}],
-        "temperature": 0,
-        "max_tokens": 200,
-    }
-    reply = client.post("chat/completions", json=body)
-    reply.raise_for_status()
-    return reply.json()["choices"][0]["message"]["content"] or ""
-
-
 def run(sheet: Path, model: str, base_url: str, limit: int | None) -> dict[str, Any]:
-    """Ask about every labelled photo, then score. Answers are kept per model."""
+    """Ask about every labelled photo, then score. Answers are kept per model and prompt."""
     labels = read_labels(sheet)[:limit]
     if not labels:
         raise SystemExit(f"No row in {sheet} is marked checked=yes yet.")
     name = "".join(char if char.isalnum() else "_" for char in model)
+    # Answers to another prompt must not be mixed in.
+    name += "_" + hashlib.sha256(PROMPT.encode()).hexdigest()[:6]
     answers = sheet.parent / f"answers_{name}.jsonl"
     done: dict[str, dict[str, Any]] = {}
     if answers.exists():
@@ -127,7 +98,7 @@ def run(sheet: Path, model: str, base_url: str, limit: int | None) -> dict[str, 
             if image in done:
                 continue
             start = time.perf_counter()
-            text = ask(client, model, ROOT / image)
+            text = ask_about_photo(client, model, (ROOT / image).read_bytes())
             seconds = round(time.perf_counter() - start, 2)
             done[image] = {"image": image, "seconds": seconds, "text": text}
             file.write(json.dumps(done[image], ensure_ascii=False) + "\n")

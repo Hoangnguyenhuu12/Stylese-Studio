@@ -36,6 +36,20 @@ class WardrobeAttributesDTO(BaseModel):
     sandal: bool
 
 
+class PhotoTagStatusDTO(BaseModel):
+    """GET /api/wardrobe/tag."""
+
+    available: bool
+    external: bool = Field(description="Photos are passed on to a service outside this server")
+
+
+class PhotoTagsDTO(BaseModel):
+    """What the model read from one clothing photo. Null: it gave no usable value."""
+
+    category: ItemCategory | None
+    formality: Formality | None
+
+
 class ItemCardDTO(BaseModel):
     """One item within an outfit."""
 
