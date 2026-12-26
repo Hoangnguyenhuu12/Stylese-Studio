@@ -95,3 +95,81 @@ def test_complex_or_followup_query_still_uses_llm():
     q2 = "Bộ này phối với áo khoác nào thì hợp?"
     assert evaluate_fastpath(q1, has_history=False) is None
     assert evaluate_fastpath(q2, has_history=True) is None
+
+
+def test_the_gender_said_in_the_chat_reaches_the_search():
+    call = '<tool_call>{"name":"search_outfits","arguments":{"occasion":"office"}}</tool_call>'
+    service = StylistService(
+        model=None,
+        processor=None,
+        graph=MagicMock(),
+        generate_fn=lambda model, processor, messages, **kw: (
+            "Chưa có bộ nào." if messages[-1]["role"] == "tool" else call
+        ),
+    )
+    quiz = {"gender": "men"}
+    earlier = [{"role": "user", "content": "Mình là nữ"}]
+    for message, history, expected in (
+        ("Mình là nữ, tìm đồ đi làm dưới 2 triệu", [], "women"),
+        ("Mình nên mặc gì khi đi làm?", earlier, "women"),
+        ("Tìm đồ đi làm dưới 2 triệu", [], "men"),
+    ):
+        with patch("outfitmatch.retrieval.search_outfits", return_value=[]) as search:
+            list(service.chat_stream(message, history=history, quiz_answers=quiz))
+        assert search.call_args.args[0].gender == expected
+
+
+CALL = '<tool_call>{"name": "search_outfits", "arguments": {"occasion": "office"}}</tool_call>'
+OUTFIT = SimpleNamespace(
+    outfit_id="OF_12345",
+    items=[],
+    stylist_explanation_vi="",
+    price_total_vnd=450000,
+    price_tier="mid",
+    style=[],
+    occasion=["office"],
+    color_palette=[],
+    compatibility_score=0.9,
+)
+
+
+def local_chat(parts: list[str], message: str = "Mình là nữ, tìm đồ đi làm dưới 2 triệu"):
+    """One turn with a slow local model that writes these parts."""
+    service = StylistService(
+        model=None,
+        processor=None,
+        graph=MagicMock(),
+        generate_fn=MagicMock(side_effect=AssertionError("must not write the reply")),
+        stream_fn=lambda messages: iter(parts),
+    )
+    with patch("outfitmatch.retrieval.search_outfits", return_value=[OUTFIT]):
+        events = list(service.chat_stream(message))
+    text = "".join(event["data"] for event in events if event["type"] == "token")
+    return [event["type"] for event in events if event["type"] != "thinking"], text
+
+
+def test_a_local_model_only_reads_the_request_and_the_list_comes_from_data():
+    kinds, text = local_chat([CALL])
+    assert kinds == ["token", "outfit_cards", "done"]
+    assert "OF_12345" in text and "đồ **nữ**" in text and "tool_call" not in text
+    kinds, text = local_chat(["Để mình tìm nhé. ", "<tool", CALL[5:]])
+    assert text.startswith("Để mình tìm nhé.") and "\n\nMình đã chọn" in text
+    assert "<" not in text
+
+
+def test_the_reply_asks_for_the_gender_when_it_is_unknown():
+    assert "nam hay đồ nữ" in local_chat([CALL], "Tìm đồ đi làm dưới 2 triệu")[1]
+    assert "nam hay đồ nữ" not in local_chat([CALL])[1]
+
+
+def test_local_advice_is_shown_while_it_is_written():
+    parts = ["Da ngăm hợp ", "màu kem, giá < 1 triệu, ", "SIZE OF", " bạn là M."]
+    kinds, text = local_chat(parts, "Mình da ngăm nên chọn màu gì?")
+    assert text == "".join(parts)
+    assert kinds.count("token") > 1 and kinds[-1] == "done"
+
+
+def test_a_made_up_outfit_id_is_never_shown():
+    kinds, text = local_chat(["Bạn thử bộ O", "F_9", "9999 nhé, ", "đẹp lắm."])
+    assert kinds[-1] == "error"
+    assert "OF_9" not in text and "đẹp lắm" not in text

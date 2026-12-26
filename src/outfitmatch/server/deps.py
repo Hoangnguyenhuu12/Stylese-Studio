@@ -98,6 +98,8 @@ async def lifespan(app_obj: FastAPI) -> AsyncGenerator[None]:
             raise RuntimeError("Graph unavailable")
 
         from outfitmatch.stylist.remote import (
+            is_on_this_computer,
+            make_local_stream_fn,
             make_remote_generate_fn,
             resolve_remote_stylist_configs,
         )
@@ -110,6 +112,9 @@ async def lifespan(app_obj: FastAPI) -> AsyncGenerator[None]:
                 processor=None,
                 graph=_graph,
                 generate_fn=make_remote_generate_fn(remote_cfgs),
+                stream_fn=make_local_stream_fn(remote_cfgs[0])
+                if is_on_this_computer(remote_cfgs[0])
+                else None,
             )
             _stylist_mode = " -> ".join(c.provider for c in remote_cfgs)
             logger.info(

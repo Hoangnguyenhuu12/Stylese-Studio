@@ -705,7 +705,7 @@ def format_deterministic_kb_reply(
     suggested_sizes: dict[str, str] | None = None,
 ) -> str:
     """Format a grounded response from real KB records without calling an LLM."""
-    from outfitmatch.vocab import OCCASION_LABELS_VI, STYLE_LABELS_VI
+    from outfitmatch.vocab import GENDER_LABELS_VI, OCCASION_LABELS_VI, STYLE_LABELS_VI
 
     if not records:
         if language == "en":
@@ -726,6 +726,8 @@ def format_deterministic_kb_reply(
         header = (
             f"Here are **{len(records)} outfit ideas** from the Stylese catalog for **{occ_en}**"
         )
+        if request.gender:
+            header += f" for **{request.gender}**"
         if request.style:
             header += f" (**{request.style}** style)"
         if request.price_max:
@@ -741,9 +743,13 @@ def format_deterministic_kb_reply(
         if suggested_sizes:
             size_text = ", ".join(f"{k}: {v}" for k, v in suggested_sizes.items())
             lines.append(f"\nSuggested sizes from your profile: **{size_text}**.")
+        if not request.gender:
+            lines.append("\nMen's or women's clothes? Tell me and I can narrow it down.")
         return "\n".join(lines)
 
     header = f"Mình đã chọn **{len(records)} gợi ý phối đồ** từ kho Stylese cho dịp **{occ_label}**"
+    if request.gender:
+        header += f", đồ **{GENDER_LABELS_VI.get(request.gender, request.gender)}**"
     if style_label:
         header += f" theo phong cách **{style_label}**"
     if request.price_max:
@@ -761,5 +767,7 @@ def format_deterministic_kb_reply(
         lines.append(f"\nSize gợi ý theo số đo của bạn: **{size_text}**.")
     lines.append(
         "\nBạn muốn mình lọc kỹ hơn theo màu sắc, ngân sách hoặc đổi phong cách nào không?"
+        if request.gender
+        else "\nBạn tìm đồ nam hay đồ nữ? Cho mình biết để lọc đúng hơn nhé."
     )
     return "\n".join(lines)

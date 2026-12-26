@@ -255,6 +255,12 @@ The plan form uses the same reading for a whole schedule (`web/src/lib/wardrobe/
 
 ---
 
+## chat-wearer — Men's or Women's Clothes in the Chat
+
+"Mình là nữ, tìm đồ đi làm" used to return men's outfits: the search tool has no gender argument, so only the quiz counted. `stylist/wearer.py` now reads it from the user's messages with word rules, latest message first, and it counts more than the quiz. "Đi chơi với bạn trai", "nữ tính", "Việt Nam" and "nam nay" are not mistaken for a gender. If it is still unknown, results from the quick reply end with a question about it. The tool format is unchanged, because the LoRA was trained on it. Tests: `tests/test_stylist_wearer.py`, `tests/test_stylist_guardrails.py`. Commit: pending
+
+---
+
 ## local-ai — AI on Your Own Computer
 
 AI features run on the user's computer and only while they have it switched on. No paid AI service is called. With the AI off, the buttons are not shown and everything else works as before, which is also the case on the public website.
@@ -263,13 +269,13 @@ AI features run on the user's computer and only while they have it switched on. 
 
 - **"AI nhận xét"** on an outfit card says what works or what to change for the occasion and the weather.
 - **"AI giải thích thêm"** under an item to buy explains the verdict. The verdict itself (worth buying, think it over, not needed yet) comes from `verdictOf` in `web/src/lib/wardrobe/worth.ts` and is shown with the AI off too.
-- **Chat** uses the same model.
+- **Chat** uses the same model. It only reads the request, about 30 tokens; the list of outfits comes from the catalog data (`StylistService.stream_fn`). The model used to copy that list at 5 tokens a second. Questions without a search are kept to a few sentences and shown while they are written. Other settings of Ollama (shorter context, compressed cache) made no difference on this laptop.
 
 Rules decide and the model only words the result: left alone, it recommended a third similar polo and called a thick sweater cool in hot weather. `find_problems` in `stylist/advice.py` finds what is too warm, too thin, too casual or too dressy. The text can still be wrong, and the page says so.
 
 - API: `GET` and `POST /api/wardrobe/advice` (SSE: `text`, then `done` or `error`). Only names, types, formality and warmth are sent, never photos. An address on another computer is refused, and the start script empties every paid key for its run.
-- Speed on a laptop with an RTX 3050 (4 GB): first words after about 1 s, a whole review in 7-14 s, plus about 12 s to load the model the first time. A chat answer that searches for outfits took 98 s.
-- Tests: `tests/test_advice.py`, `tests/test_serve_local_ai.py`, `web/src/lib/local-ai.test.ts`. Commit: pending
+- Speed on a laptop with an RTX 3050 (4 GB): first words after about 1 s, a whole review in 7-14 s, plus about 12 s to load the model the first time. The chat finds outfits in 5-10 s (it was 98-147 s, see below).
+- Tests: `tests/test_advice.py`, `tests/test_serve_local_ai.py`, `web/src/lib/local-ai.test.ts`. Commit: `5cb5cd1`
 
 ---
 

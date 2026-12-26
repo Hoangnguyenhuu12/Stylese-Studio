@@ -17,7 +17,8 @@ The agent loop (sprint v3.1):
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Generator, Iterator
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -25,6 +26,7 @@ if TYPE_CHECKING:
     from outfitmatch.pipeline import RecommendRequest, RecommendResult
 
 logger = logging.getLogger(__name__)
+_UNSURE_END = re.compile(r"(<[^>]{0,10}|\bO(F(_\w*)?)?)$")
 
 
 @dataclass
@@ -38,6 +40,9 @@ class StylistService:
         qdrant_url: Optional Qdrant URL for seed filtering.
         max_iterations: Max tool-call/agent iterations per user turn.
         generate_fn: Optional override of the generation function (for tests).
+        stream_fn: Set for a slow model on this computer. Text is shown while it is written, and
+            search results are listed from the catalog data instead of by the model, which would
+            take a minute or two to repeat what the outfit cards already show.
     """
 
     model: Any
@@ -46,6 +51,7 @@ class StylistService:
     qdrant_url: str | None = None
     max_iterations: int = 3
     generate_fn: Callable[..., str] | None = None
+    stream_fn: Callable[[list[dict[str, str]]], Iterator[str]] | None = None
 
     _system_prompt: str = field(init=False)
 
@@ -126,15 +132,6 @@ class StylistService:
             except Exception:  # noqa: BLE001
                 records = records[:5]
         return records[:5]
-
-    def _execute_tool_call(
-        self,
-        payload: dict[str, Any],
-        *,
-        quiz_answers: Any | None = None,
-    ) -> list[Any]:
-        request = self._tool_call_to_request(payload)
-        return self._execute_request(request, quiz_answers=quiz_answers)
 
     @staticmethod
     def _format_tool_result(records: list[Any]) -> str:
@@ -239,6 +236,33 @@ class StylistService:
 
         return len(errors) == 0, errors
 
+    @staticmethod
+    def _stream_text(parts: Iterator[str]) -> Generator[dict[str, Any], None, str]:
+        """Pass text on as ``token`` events and return it all. A tool call is not shown.
+
+        The text comes before any search, so an outfit id in it is made up: it stops there.
+        """
+        from outfitmatch.stylist.tools import TOOL_CALL_OPEN
+        from outfitmatch.stylist.validation import validate_response
+
+        text, shown = "", 0
+        for part in parts:
+            text += part
+            if TOOL_CALL_OPEN in text:
+                continue
+            if not validate_response(text, set())[0]:
+                break
+            # Hold back what may be the start of a tool call or of an outfit id.
+            unsure = _UNSURE_END.search(text)
+            end = unsure.start() if unsure else len(text)
+            if end > shown:
+                yield {"type": "token", "data": text[shown:end]}
+                shown = end
+        else:
+            if TOOL_CALL_OPEN not in text and shown < len(text):
+                yield {"type": "token", "data": text[shown:]}
+        return text
+
     def chat_stream(
         self,
         user_message: str,
@@ -256,11 +280,16 @@ class StylistService:
         ``error``.
         """
         from outfitmatch.stylist.guardrails import (
+            detect_language,
             evaluate_fastpath,
             format_deterministic_kb_reply,
         )
+        from outfitmatch.stylist.tools import TOOL_CALL_OPEN
         from outfitmatch.stylist.validation import validate_response
+        from outfitmatch.stylist.wearer import wearer_gender
 
+        # What the user says in the chat counts more than the saved quiz.
+        gender = wearer_gender(user_message, history)
         decision = evaluate_fastpath(user_message, has_history=bool(history))
         if decision is not None:
             if decision.kind == "kb_query" and decision.request is not None:
@@ -270,6 +299,7 @@ class StylistService:
                     else "Đang tìm phối đồ phù hợp trong kho Stylese..."
                 )
                 yield {"type": "thinking", "data": thinking_kb}
+                decision.request.gender = gender
                 try:
                     records = self._execute_request(
                         decision.request,
@@ -325,7 +355,20 @@ class StylistService:
         yield {"type": "thinking", "data": "Đang phân tích yêu cầu thời trang của bạn..."}
 
         # Pass 1: parse intent / tool call
-        response = self._generate(messages, max_new_tokens=max_new_tokens)
+        if self.stream_fn is not None:
+            messages[0]["content"] += "\nKhi tư vấn bằng lời, trả lời ngắn gọn trong 2 đến 4 câu."
+            response = yield from self._stream_text(self.stream_fn(messages))
+            if self._extract_tool_call(response) is None:
+                if validate_response(response, set())[0]:
+                    yield {"type": "done"}
+                else:
+                    yield {
+                        "type": "error",
+                        "data": "Phát hiện outfit_id không tồn tại trong phản hồi.",
+                    }
+                return
+        else:
+            response = self._generate(messages, max_new_tokens=max_new_tokens)
 
         payload = self._extract_tool_call(response)
         if payload is not None:
@@ -344,10 +387,27 @@ class StylistService:
                 "data": "Đang tra cứu đồ thị phối đồ Stylese & cá nhân hóa theo hồ sơ...",
             }
             try:
-                records = self._execute_tool_call(payload, quiz_answers=quiz_answers)
+                request = self._tool_call_to_request(payload)
+                request.gender = gender
+                records = self._execute_request(request, quiz_answers=quiz_answers)
             except Exception as exc:  # noqa: BLE001
                 logger.exception("Tool execution failed")
                 yield {"type": "error", "data": f"Lỗi truy vấn KB: {exc}"}
+                return
+
+            if self.stream_fn is not None:
+                cards = self._format_outfit_cards(records, height_cm=height_cm, weight_kg=weight_kg)
+                reply = format_deterministic_kb_reply(
+                    records,
+                    request,
+                    language=detect_language(user_message),
+                    suggested_sizes=(cards[0]["suggested_sizes"] or None) if cards else None,
+                )
+                introduced = response.split(TOOL_CALL_OPEN)[0].strip()
+                yield {"type": "token", "data": f"\n\n{reply}" if introduced else reply}
+                if cards:
+                    yield {"type": "outfit_cards", "data": cards}
+                yield {"type": "done"}
                 return
 
             yield {

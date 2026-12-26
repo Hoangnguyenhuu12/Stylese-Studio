@@ -12,6 +12,7 @@ Parts that are already running are used as they are and left running at the end.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import shutil
@@ -19,6 +20,7 @@ import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 from http.client import HTTPException
@@ -57,6 +59,16 @@ def installed_models(seconds: float = 45) -> list[str] | None:
         except (OSError, HTTPException, KeyError, TypeError, ValueError):
             time.sleep(0.5)
     return None
+
+
+def load_model(model: str) -> None:
+    """Load the model now, so that the first question does not wait for the disk."""
+    body = json.dumps({"model": model}).encode()
+    # If this fails, the first question loads it instead.
+    with contextlib.suppress(OSError, HTTPException):
+        urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
+            f"{OLLAMA_URL}/api/generate", body, timeout=180
+        ).close()
 
 
 def local_environment(model: str) -> dict[str, str]:
@@ -151,6 +163,7 @@ def main() -> int:
             print(f"Chưa có mô hình {args.model}. Đang có: {', '.join(models) or 'không có'}.")
             return 1
 
+        threading.Thread(target=load_model, args=(args.model,), daemon=True).start()
         print("Đang bật máy chủ…")
         serve = [sys.executable, str(REPO / "scripts" / "serve.py"), "--host", "127.0.0.1"]
         if not start([*serve, "--port", str(API_PORT)], API_PORT, 90, cwd=REPO):

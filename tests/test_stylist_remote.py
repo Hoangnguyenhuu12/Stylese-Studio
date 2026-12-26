@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from unittest.mock import MagicMock, patch
 
 import httpx
@@ -10,6 +11,7 @@ import pytest
 from outfitmatch.stylist.remote import (
     RemoteStylistConfig,
     build_remote_messages,
+    make_local_stream_fn,
     make_remote_generate_fn,
     resolve_remote_stylist_config,
     resolve_remote_stylist_configs,
@@ -189,3 +191,23 @@ def test_a_split_off_tool_call_is_put_back(monkeypatch, base, declared):
         '<tool_call>{"name": "search_outfits", "arguments": {"occasion": "office"}}</tool_call>'
     )
     assert ("tools" in sent[0]) is declared
+
+
+def test_the_local_stream_yields_text_and_whole_tool_calls(monkeypatch):
+    call = {"function": {"name": "search_outfits", "arguments": '{"occasion": "date"}'}}
+    deltas = [{"content": "Chào "}, {"content": ""}, {"content": "bạn"}, {"tool_calls": [call]}]
+    lines = [f"data: {json.dumps({'choices': [{'delta': delta}]})}" for delta in deltas]
+    body = {"text": "\n\n".join([*lines, "data: [DONE]", ""])}
+    real = httpx.Client
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, text=body["text"]))
+    monkeypatch.setattr(httpx, "Client", lambda **options: real(transport=transport))
+    config = RemoteStylistConfig(provider="openai", model="m", api_base="http://127.0.0.1:1/v1")
+    stream = make_local_stream_fn(config)
+    assert list(stream([{"role": "user", "content": "hi"}])) == [
+        "Chào ",
+        "bạn",
+        '<tool_call>{"name": "search_outfits", "arguments": {"occasion": "date"}}</tool_call>',
+    ]
+    body["text"] = "data: [DONE]\n\n"
+    with pytest.raises(RuntimeError, match="empty"):
+        list(stream([{"role": "user", "content": "hi"}]))

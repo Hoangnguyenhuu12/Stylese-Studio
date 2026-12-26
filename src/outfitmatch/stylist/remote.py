@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 from urllib.parse import urlsplit
@@ -24,6 +24,9 @@ from outfitmatch.stylist.tools import SEARCH_OUTFITS_TOOL
 logger = logging.getLogger(__name__)
 
 RemoteProvider = Literal["openai", "gemini"]
+
+#: Keeps an answer from a model that writes about 5 tokens a second under a minute.
+LOCAL_MAX_TOKENS = 256
 
 _FALSE_VALUES = {"0", "false", "no", "off", "disabled"}
 
@@ -189,7 +192,7 @@ def _call_openai_compatible(
         "temperature": temperature,
         "max_tokens": max_new_tokens,
     }
-    if urlsplit(config.api_base).hostname in {"localhost", "127.0.0.1", "::1"}:
+    if is_on_this_computer(config):
         # Ollama removes a <tool_call> block from the text and, unless the tool is declared,
         # drops it, which leaves an empty answer.
         payload["tools"] = [SEARCH_OUTFITS_TOOL]
@@ -211,6 +214,49 @@ def _call_openai_compatible(
     if not text.strip():
         raise RuntimeError("Remote LLM returned empty content")
     return text.strip()
+
+
+def is_on_this_computer(config: RemoteStylistConfig) -> bool:
+    """True for a model server on the same machine, which is free but writes slowly."""
+    return urlsplit(config.api_base).hostname in {"localhost", "127.0.0.1", "::1"}
+
+
+def make_local_stream_fn(
+    config: RemoteStylistConfig,
+) -> Callable[[list[dict[str, str]]], Iterator[str]]:
+    """Create a ``StylistService.stream_fn``: text as it is written, a tool call as one piece."""
+
+    def stream_fn(messages: list[dict[str, str]]) -> Iterator[str]:
+        payload = {
+            "model": config.model,
+            "messages": build_remote_messages(messages),
+            "temperature": 0.4,
+            "max_tokens": LOCAL_MAX_TOKENS,
+            "tools": [SEARCH_OUTFITS_TOOL],
+            "stream": True,
+        }
+        said = False
+        with (
+            httpx.Client(timeout=config.timeout_s, trust_env=False) as client,
+            client.stream("POST", f"{config.api_base}/chat/completions", json=payload) as reply,
+        ):
+            reply.raise_for_status()
+            for line in reply.iter_lines():
+                if not line.startswith("data: ") or line == "data: [DONE]":
+                    continue
+                part = json.loads(line[6:])
+                if part.get("error"):
+                    raise RuntimeError("The local model reported an error")
+                for choice in part.get("choices") or []:
+                    delta = choice.get("delta") or {}
+                    for text in (delta.get("content"), _tool_text(delta)):
+                        if text:
+                            said = True
+                            yield text
+        if not said:
+            raise RuntimeError("The local model returned an empty answer")
+
+    return stream_fn
 
 
 def _tool_text(message: dict[str, Any]) -> str:
