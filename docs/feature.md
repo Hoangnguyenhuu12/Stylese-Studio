@@ -209,6 +209,18 @@ Scorers: `score_occasion_formality`, `score_body_shape_advice`, `score_season_ad
 
 ---
 
+## vision-tagging-eval — How Well Qwen3-VL Reads Clothing Photos
+
+Decides whether the team's model may fill in the closet form. No user interface yet, and **no result yet**: the photos and the model weights are still missing.
+
+- `src/outfitmatch/stylist/vision_eval.py`: the prompt, strict reading of the answer (values outside `vocab.py` count as wrong) and the scores for category, formality and main color with a 95% range. Targets: category 90%, formality 75%.
+- `scripts/stylist/eval_vision_tagging.py sheet` picks about 100 catalog photos spread over the categories. The catalog's own values are only suggestions: they come from product titles, so a person has to check each row.
+- `... run --model <name> --base-url <url>` asks any OpenAI-compatible server (Ollama on this computer, or vLLM for the LoRA) and writes `data/eval/vision_tagging/report_<name>.json`. The folder is not tracked by Git.
+
+Tests: `tests/test_vision_eval.py`. Commit: pending
+
+---
+
 ## web-personal-fit — Gender, Body Shape, Product Photos and Catalog-Only Chat
 
 Recommendations now respect gender: `QuizAnswers.gender` / `RecommendRequest.gender` filter seeds and every added item (`men`/`women` also allow `unisex`; no choice means everything except `kid`). `body_shape` is applied in `retrieval.py`. `assemble_record.py` writes a deterministic Vietnamese explanation.
