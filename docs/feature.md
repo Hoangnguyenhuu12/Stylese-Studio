@@ -288,13 +288,13 @@ Tests: `web/src/lib/closet.test.ts`, `web/src/lib/wardrobe/*.test.ts`, including
 - Styles used: minimalist, elegant, casual, sporty, streetwear (hoods only). Korean, vintage and feminine cannot be read from a closet item and are ignored.
 - Used in Outfits, the top by bottom table, the look editor's shuffle and "What to wear today". Plans, shopping advice and the rating page leave it out.
 
-Tests: `web/src/lib/wardrobe/taste.test.ts`. Commit: pending
+Tests: `web/src/lib/wardrobe/taste.test.ts`. Commit: `06ec380`
 
 ---
 
 ## vocab-web-export — One Vocabulary for Python and the Website
 
-`scripts/export_vocab_ts.py` writes `web/src/lib/vocab.generated.ts` from `vocab.py`. `tests/test_export_vocab_ts.py` fails when the file is out of date. `WEATHER`, `WARMTH` and `WARDROBE_CONTEXT` are for the personal closet only. Commit: pending
+`scripts/export_vocab_ts.py` writes `web/src/lib/vocab.generated.ts` from `vocab.py`. `tests/test_export_vocab_ts.py` fails when the file is out of date. `WEATHER`, `WARMTH` and `WARDROBE_CONTEXT` are for the personal closet only. Commit: `af05d6b`
 
 ---
 
