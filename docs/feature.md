@@ -260,6 +260,7 @@ The plan form uses the same reading for a whole schedule (`web/src/lib/wardrobe/
 1,110 of 2,301 YODY items cost exactly 49,000 VND in the catalog, blazers and leather shoes included. The collector read the number correctly: YODY's own pages show it for products that are sold out. The collector also marked every item as in stock. In a sample of 90 YODY links (2026-12-26), 65 pages were gone, 22 were sold out and 3 still had stock; all 14 reachable 49,000 VND pages were sold out.
 
 - **Reading**: `UNRELIABLE_PRICES` in `kb/price_audit.py` turns that price into 0, meaning unknown, while the catalog is loaded. The shared parquet files are unchanged.
+- **Hiding**: those items also count as out of stock, so they are in no suggestion, chat answer or shopping list. 6,253 items are left. Of 18 combinations of occasion and men/women, only weddings have fewer than 5 outfits under a budget; men's weddings have none under 500,000 VND.
 - **Showing**: chat and results say "Chưa rõ giá", or "Từ 446,000 VND (2 món chưa rõ giá)" for an outfit. With a budget, outfits with an unknown price are left out.
 - **Collecting**: `sitemap.py` now reads the stock and price of each size, so sold-out YODY items are marked as such the next time the shop is collected. Remove the `UNRELIABLE_PRICES` entry after that.
 - **Still open**: other YODY prices may be out of date and many links are dead; that needs a new collection.

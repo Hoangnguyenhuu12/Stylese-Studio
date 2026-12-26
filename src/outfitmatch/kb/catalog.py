@@ -42,6 +42,7 @@ def load_catalog_items(
     generation operates on ``ItemRecord`` only, so this function adds useful raw
     fields (title, description, colors, SKU) into ``ItemRecord.store`` while keeping
     the canonical schema unchanged. A ``price_vnd`` of 0 means the price is unknown.
+    Items with a price from ``UNRELIABLE_PRICES`` count as out of stock.
 
     ``genders`` (optional) restricts the returned items to those wearer genders
     (e.g. ``{"men", "women", "unisex"}`` to exclude kids' wear).
@@ -66,6 +67,12 @@ def load_catalog_items(
         if formality not in FORMALITY_SET:
             formality = "casual"
         store_id = str(row.get("store_id") or "")
+        listed_price = int(row.get("price_vnd") or 0)
+        price = trusted_price(store_id, listed_price)
+        # A price that only sold-out products have, whatever the stock column says.
+        in_stock = bool(row.get("in_stock")) and price == listed_price
+        if in_stock_only and not in_stock:
+            continue
         store = STORES_BY_ID.get(store_id)
         out.append(
             ItemRecord(
@@ -79,10 +86,10 @@ def load_catalog_items(
                     "store_id": store_id,
                     "store_name": store.store_name if store else store_id,
                     "product_url": str(row.get("product_url") or ""),
-                    "price_vnd": trusted_price(store_id, int(row.get("price_vnd") or 0)),
+                    "price_vnd": price,
                     "sale_price_vnd": row.get("sale_price_vnd"),
                     "sku": str(row.get("sku") or ""),
-                    "in_stock": bool(row.get("in_stock")),
+                    "in_stock": in_stock,
                     "title_vi": str(row.get("title_vi") or ""),
                     "desc_vi": str(row.get("desc_vi") or ""),
                     "colors": _parse_json_list(row.get("colors")),

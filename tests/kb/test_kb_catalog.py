@@ -152,3 +152,15 @@ def test_group_items_by_category_samples_price_range_when_capped():
     )
 
     assert [x.item_id for x in grouped["top"]] == ["cheap", "premium"]
+
+
+def test_items_with_the_price_of_sold_out_products_are_hidden(tmp_path):
+    catalog_path, links_path = _write_catalog(tmp_path)
+    links = pd.read_parquet(links_path)
+    links.loc[links["item_id"] == "item_1", ["store_id", "price_vnd"]] = ["yody_vn", 49_000]
+    links.to_parquet(links_path, index=False)
+
+    assert "item_1" not in {i.item_id for i in load_catalog_items(catalog_path, links_path)}
+    everything = load_catalog_items(catalog_path, links_path, in_stock_only=False)
+    hidden = next(i for i in everything if i.item_id == "item_1")
+    assert (hidden.store["price_vnd"], hidden.store["in_stock"]) == (0, False)
