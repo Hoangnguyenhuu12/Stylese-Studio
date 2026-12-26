@@ -858,3 +858,16 @@ html[data-theme="dark"] .pair-grid { --page:#121212; }
 .guide-faq dd { margin:6px 0 0; color:var(--muted); font-size:14px; line-height:1.6; }
 @media (max-width:760px) { .wish-card { grid-template-columns:minmax(0,1fr); padding:14px; } .wish-photo { aspect-ratio:4/3; } .wish-text { padding:0 4px 6px; } .wish-looks { grid-template-columns:repeat(2,minmax(0,1fr)); } .closet-tabs a { padding:9px 13px; } .guide-steps > li { flex-direction:column; gap:12px; padding:20px; } }
 @media (forced-colors:active) { .sample-note,.packing-list label,.shop-list > li { border:1px solid CanvasText; } }
+
+/* Pinterest link viewer on Explore */
+.pinterest-viewer { margin-bottom:48px; }
+.pinterest-viewer h2 { margin-bottom:18px; font-family:'Playfair Display Variable',Georgia,serif; font-size:var(--type-heading-md); font-weight:600; }
+.pinterest-viewer label { font-size:14px; font-weight:600; }
+.pinterest-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; }
+.pinterest-row .form-input { flex:1 1 260px; width:auto; }
+.pinterest-viewer .form-error { margin-top:8px; }
+.pinterest-viewer .form-error:empty { display:none; }
+.pinterest-result { scroll-margin:150px 0 20px; margin-top:12px; padding:18px 20px; border-radius:20px; background:var(--field); }
+.pinterest-result > p { font-size:14px; line-height:1.6; }
+.pinterest-result iframe { display:block; width:100%; margin-top:12px; border:0; color-scheme:light; }
+.pinterest-result .look-action { display:inline-flex; align-items:center; background:var(--panel); text-decoration:none; }

@@ -82,7 +82,7 @@ export function Inspo({ language }: { language: "vi" | "en" }) {
       if (blocked || (event.target instanceof Element && event.target.closest("input,textarea"))) return;
       const files = [...(event.clipboardData?.files ?? [])];
       if (files.length) void add(files);
-      else if (/^https?:/.test(event.clipboardData?.getData("text/plain") ?? "")) setMessage({ failed: true, text: vi ? "Bạn vừa dán một đường link. Hãy sao chép chính bức ảnh, hoặc chụp màn hình rồi dán." : "That was a link. Copy the picture itself, or paste a screenshot." });
+      else if (/^https?:/.test(event.clipboardData?.getData("text/plain") ?? "")) setMessage({ failed: true, text: vi ? "Bạn vừa dán một đường link. Để xem link Pinterest, hãy dán vào ô bên dưới. Để thêm vào bảng, hãy sao chép chính bức ảnh hoặc chụp màn hình rồi dán." : "That was a link. To view a Pinterest link, paste it in the box below. To add to your board, copy the picture itself or paste a screenshot." });
     };
     window.addEventListener("dragover", over);
     window.addEventListener("dragleave", leave);
