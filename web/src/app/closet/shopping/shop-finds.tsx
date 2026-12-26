@@ -26,6 +26,7 @@ function Find({ find, piece, language }: { find: ShopFind; piece: Piece; languag
     {find.has_image ? <ProductImage itemId={find.item_id} category={find.catalog_category} title="" className="shop-photo" /> : <span className="look-tile shop-photo"><PieceGlyph piece={{ ...piece, hex: find.wardrobe.color_hex ?? piece.hex }} /></span>}
     <strong>{find.title_vi}</strong>
     <span className="shop-price">{price}</span>
+    {find.has_image && find.several_colors && <span>{vi ? "Có nhiều màu, ảnh có thể là màu khác" : "Comes in several colors; the photo may show another"}</span>}
     {find.store_name && <span>{find.store_name}</span>}
     <span>{find.sizes_in_stock.length ? `${vi ? "Còn size" : "In stock"}: ${find.sizes_in_stock.join(", ")}` : vi ? "Chưa rõ size" : "Sizes unknown"}</span>
     {find.suggested_size && <span>{vi ? "Size gần với bạn nhất" : "Closest to your size"}: {find.suggested_size}</span>}

@@ -165,6 +165,7 @@ class CatalogItemDTO(BaseModel):
     gender: str
     sizes_in_stock: list[str]
     suggested_size: str | None
+    several_colors: bool = Field(description="The photo may show another color than the match")
     wardrobe: WardrobeAttributesDTO
 
 

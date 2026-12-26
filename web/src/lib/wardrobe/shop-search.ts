@@ -53,7 +53,7 @@ export function shopQuery(piece: Piece, shopper: Shopper): ShopQuery {
 
 export type ShopFind = {
   item_id: string; catalog_category: string; title_vi: string; price_vnd: number | null; store_name: string; product_url: string; has_image: boolean;
-  sizes_in_stock: string[]; suggested_size: string | null; wardrobe: { color_hex: string | null };
+  sizes_in_stock: string[]; suggested_size: string | null; several_colors?: boolean; wardrobe: { color_hex: string | null };
 };
 export type ShopResult = { items: ShopFind[]; total: number; color_matched: boolean; emptied_by: "category" | "gender" | "kind" | "formality" | "budget" | null };
 /** "no-data": the server runs without a product catalog. */

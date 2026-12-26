@@ -164,6 +164,12 @@ def test_endpoint(client):
     }  # fmt: skip
 
 
+def test_endpoint_marks_items_whose_photo_may_show_another_color(client):
+    body = {**WHITE_SHOES, "gender": "men"}
+    items = client.post("/api/catalog/match", json=body).json()["items"]
+    assert [i["item_id"] for i in items if i["several_colors"]] == ["white_sale"]
+
+
 def test_endpoint_suggests_a_size_that_is_in_stock(client):
     body = {"category": "top", "gender": "men", "height_cm": 172, "weight_kg": 70}
     sizes = {

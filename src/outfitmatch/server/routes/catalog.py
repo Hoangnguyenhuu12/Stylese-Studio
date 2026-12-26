@@ -59,6 +59,7 @@ def match(req: CatalogMatchRequestDTO) -> CatalogMatchResponseDTO:
                     req.weight_kg,
                     sizes,
                 ),
+                several_colors=len(found.wardrobe.colors) > 1,
                 # The color that matched, not the main one.
                 wardrobe=WardrobeAttributesDTO(
                     **{**wardrobe_dict(found.item), "color_hex": found.color_hex}
