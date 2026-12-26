@@ -87,7 +87,7 @@ export function twins(piece: Piece, owned: Piece[]): Piece[] {
     return (sort < 0 || otherSort < 0 || sort === otherSort)
       && Math.hypot(...channels(other.hex).map((value, index) => value - color[index])) < TWIN_COLOR
       && (other.formality === piece.formality || (other.formality > 2 && piece.formality > 2))
-      && other.open === piece.open && other.short === piece.short && Math.abs(other.warmth - piece.warmth) < 2
+      && other.open === piece.open && other.short === piece.short && other.patterned === piece.patterned && Math.abs(other.warmth - piece.warmth) < 2
       && (piece.category !== "accessory" || other.kind === piece.kind);
   });
 }

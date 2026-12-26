@@ -17,7 +17,7 @@ const row = ({ slots, score, tier }: { slots: Slots; score: number; tier?: numbe
 
 let serial = 0;
 function piece(patch: Partial<Piece> & Pick<Piece, "category">): Piece {
-  return { id: `p${serial++}`, name: "", hex: "#808080", warmth: 1, formality: 2, open: false, short: false, hooded: false, takesBelt: false, rainShy: false, kind: "other", gold: false, inWash: false, ...patch };
+  return { id: `p${serial++}`, name: "", hex: "#808080", warmth: 1, formality: 2, open: false, short: false, hooded: false, patterned: false, takesBelt: false, rainShy: false, kind: "other", gold: false, inWash: false, ...patch };
 }
 function randomizer(seed: number) {
   return () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -175,6 +175,31 @@ describe("rules for Vietnam", () => {
     };
     expect(gap(true).layer).toBeGreaterThan(gap(false).layer);
     expect(gap(true).warm).toBeGreaterThan(gap(false).warm);
+  });
+
+  it("keeps two patterns out of the strongest group, and allows one", () => {
+    const striped = { ...top, id: "striped", patterned: true }, floral = { ...bottom, id: "floral", patterned: true };
+    const looks = buildLooks([top, bottom, striped, floral], { context: "school", weather: "mild" });
+    const tier = (upper: Piece, lower: Piece) => looks.find(({ slots }) => slots.top === upper && slots.bottom === lower)!.tier;
+    expect(tier(striped, floral)).toBeGreaterThan(0);
+    expect(tier(striped, bottom)).toBe(0);
+    const plain = buildLooks([top, bottom, striped, floral], { context: "school", weather: "mild" }, { rules: { ...NO_LOCAL_RULES, layerColor: true } });
+    expect(new Set(plain.map(({ score }) => score)).size).toBe(1);
+  });
+
+  it("compares a layer's color with the clothes under it", () => {
+    const layer = (hex: string) => piece({ category: "outerwear", hex, warmth: 2 });
+    const cost = (jacket: Piece, upper: string, lower: string) => {
+      const pieces = [piece({ category: "top", hex: upper }), piece({ category: "bottom", hex: lower }), jacket];
+      const score = (layerColor: boolean) => combine(pieces, { context: "school", weather: "cool", layers: "one" }, { rules: { ...NO_LOCAL_RULES, layerColor } })[0].score;
+      return score(false) - score(true);
+    };
+    const [orange, green, black, navy, denim, white, yellow, burgundy] = ["#e6762b", "#3b7d4a", "#1c1c1e", "#1f2a48", "#4d6c92", "#f7f7f5", "#efc53a", "#6d1f2e"];
+    expect(cost(layer(orange), white, yellow)).toBeCloseTo(0.5);
+    expect(cost(layer(green), white, burgundy)).toBeCloseTo(0.5);
+    for (const quiet of [black, navy, white, denim]) expect(cost(layer(quiet), white, yellow === quiet ? black : denim)).toBe(0);
+    expect(cost(layer(orange), white, denim)).toBe(0);
+    expect(cost(layer(black), burgundy, yellow)).toBe(0);
   });
 
   it("has a target for every context", () => {

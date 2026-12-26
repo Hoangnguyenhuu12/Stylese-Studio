@@ -5,7 +5,7 @@ import { assignSlots, coreKey, slotPieces } from "./slots";
 import { CONTEXTS, WEATHERS, type Piece } from "./types";
 import { localDate, recentWear } from "./wear";
 
-const piece = (id: string, category: Piece["category"], part: Partial<Piece> = {}): Piece => ({ id, name: id, category, hex: "#888888", warmth: 1, formality: 2, open: false, short: false, hooded: false, takesBelt: false, rainShy: false, kind: "other", gold: false, inWash: false, ...part });
+const piece = (id: string, category: Piece["category"], part: Partial<Piece> = {}): Piece => ({ id, name: id, category, hex: "#888888", warmth: 1, formality: 2, open: false, short: false, hooded: false, patterned: false, takesBelt: false, rainShy: false, kind: "other", gold: false, inWash: false, ...part });
 const tee = piece("tee", "top"), tee2 = piece("tee2", "top", { hex: "#111111" }), shirt = piece("shirt", "top", { open: true, formality: 3 }), knit = piece("knit", "top", { warmth: 3, formality: 3 });
 const jeans = piece("jeans", "bottom", { warmth: 2 }), slacks = piece("slacks", "bottom", { formality: 4 }), washed = piece("washed", "bottom", { inWash: true });
 const dress = piece("dress", "dress", { formality: 3 }), blazer = piece("blazer", "outerwear", { warmth: 2, formality: 3 }), coat = piece("coat", "outerwear", { warmth: 3, formality: 3 });

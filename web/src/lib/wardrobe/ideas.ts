@@ -15,7 +15,7 @@ function colorDistance(a: string, b: string) {
 /** The matcher cannot tell these apart, and in an outfit they do the same job. */
 export function lookAlike(a: Piece, b: Piece): boolean {
   return a.category === b.category && a.formality === b.formality && a.warmth === b.warmth && a.open === b.open && a.short === b.short
-    && a.hooded === b.hooded && a.takesBelt === b.takesBelt && colorDistance(a.hex, b.hex) <= SAME_COLOR;
+    && a.hooded === b.hooded && a.patterned === b.patterned && a.takesBelt === b.takesBelt && colorDistance(a.hex, b.hex) <= SAME_COLOR;
 }
 
 /** Shoes that suit the clothes about equally well as the best pair. */

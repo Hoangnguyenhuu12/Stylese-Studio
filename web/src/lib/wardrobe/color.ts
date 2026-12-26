@@ -15,6 +15,15 @@ export function toneOf(hex: string): Tone {
   return { hue, saturation: range ? range / (1 - Math.abs(2 * lightness - 1)) : 0, lightness, warm: (red - blue) / 60 };
 }
 
+/** How much color there is, 0 to 1. Unlike saturation, it stays low for near-black and near-white. */
+export const strength = ({ saturation, lightness }: Tone) => saturation * (1 - Math.abs(2 * lightness - 1));
+
+/** Degrees between two hues, 0 to 180. */
+export function hueDistance(a: Tone, b: Tone) {
+  const turn = Math.abs(a.hue - b.hue);
+  return Math.min(turn, 360 - turn);
+}
+
 export type ToneReader = (piece: { hex: string }) => Tone;
 
 /** Reads tones and remembers them, because one request asks for the same few colours many times. */

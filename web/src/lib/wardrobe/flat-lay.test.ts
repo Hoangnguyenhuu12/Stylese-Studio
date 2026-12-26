@@ -28,7 +28,7 @@ const ours = (pieces: Pictured[]) => layFlat(assignSlots(pieces), ratioOf).map((
   `${piece.id} left:${(x / 1.28).toFixed(2)}%;top:${(y / 1.76).toFixed(2)}%;width:${(width / 1.28).toFixed(2)}%;height:${(height / 1.76).toFixed(2)}%;${rotate ? `rotate:${rotate}deg` : ""}`);
 
 let serial = 0;
-const piece = (category: Piece["category"], ratio: number, part: Partial<Piece> = {}): Pictured => ({ id: `piece-${String(serial++).padStart(4, "0")}`, name: "", category, ratio, hex: "#808080", warmth: 1, formality: 2, open: false, short: false, hooded: false, takesBelt: false, rainShy: false, kind: "other", gold: false, inWash: false, ...part });
+const piece = (category: Piece["category"], ratio: number, part: Partial<Piece> = {}): Pictured => ({ id: `piece-${String(serial++).padStart(4, "0")}`, name: "", category, ratio, hex: "#808080", warmth: 1, formality: 2, open: false, short: false, hooded: false, patterned: false, takesBelt: false, rainShy: false, kind: "other", gold: false, inWash: false, ...part });
 
 describe("layFlat", () => {
   it("puts every piece where the original does, in the same order", () => {

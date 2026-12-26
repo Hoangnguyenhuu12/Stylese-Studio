@@ -58,12 +58,12 @@ export const TIER_GAPS = [0.75, 1.7] as const;
 /** Penalties for repeating a piece from the outfit just before, or the one before that. */
 export const REPEATS = { previous: { top: 1.2, dress: 1.2, bottom: 0.7, layer: 0.3 }, earlier: { top: 0.6, bottom: 0.35 }, window: 90 } as const;
 
-// ---------- Stylese rules for Vietnam, not part of the original ----------
+// ---------- Stylese rules, not part of the original ----------
 
 /** Each rule can be switched off on its own, to measure what it adds. */
-export type LocalRules = { formalityGap: boolean; hot: boolean; rainy: boolean };
-export const VIETNAM_RULES: LocalRules = { formalityGap: true, hot: true, rainy: true };
-export const NO_LOCAL_RULES: LocalRules = { formalityGap: false, hot: false, rainy: false };
+export type LocalRules = { formalityGap: boolean; hot: boolean; rainy: boolean; patterns: boolean; layerColor: boolean };
+export const VIETNAM_RULES: LocalRules = { formalityGap: true, hot: true, rainy: true, patterns: true, layerColor: true };
+export const NO_LOCAL_RULES: LocalRules = { formalityGap: false, hot: false, rainy: false, patterns: false, layerColor: false };
 
 /**
  * Same meaning as FORMALITY_TOLERANCE in vocab.py: clothes and shoes in one outfit sit at most
@@ -79,6 +79,15 @@ export const LOCAL_WEIGHTS = {
   /** In choosing shoes: enough to prefer any sound pair of similar formality. */
   rainShyShoeChoice: 2,
   rainShyShoes: 0.5,
+  /** For each patterned piece after the first. More than the first of TIER_GAPS, so two never rank with the best plain outfits. */
+  extraPattern: 0.9,
+  /** One color stands for a whole pattern, so matching by it counts for less. */
+  patternColorShare: 0.5,
+  /**
+   * A layer against the clothes under it; the original only compares top and bottom. `strength` runs
+   * from 0 for gray to 1 for pure color: denim and beige are under 0.3, orange and red over 0.6.
+   */
+  layerColor: { loudAbove: 0.45, vividAbove: 0.3, tintedAbove: 0.2, penalty: 0.5 },
   lightLongBottom: { lightnessAbove: 0.7, penalty: 0.5 },
 } as const;
 

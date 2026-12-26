@@ -95,6 +95,14 @@ describe("toPiece", () => {
     expect(toPiece(item(name, "accessory")).kind).toBe(kind);
   });
 
+  it("sees patterns in names, on clothes only", () => {
+    for (const name of ["Áo sơ mi kẻ sọc", "Áo hoa nhí", "ao caro do", "Áo chấm bi", "Striped shirt", "Floral blouse"]) expect(toPiece(item(name, "top")).patterned, name).toBe(true);
+    for (const name of ["Áo thun trắng", "Áo màu hoa cà", "Áo thun trơn", "Áo khoác Vans", "ao van den", "Plain shirt"]) expect(toPiece(item(name, "top")).patterned, name).toBe(false);
+    expect(toPiece(item("Giày hoa", "shoes")).patterned).toBe(false);
+    expect(toPiece(item("Áo thun trắng", "top", { patterned: true })).patterned).toBe(true);
+    expect(toPiece(item("Áo kẻ", "top", { patterned: false })).patterned).toBe(false);
+  });
+
   it("notices details that matter for matching", () => {
     expect(toPiece(item("Quần short kaki", "bottom"))).toMatchObject({ short: true, takesBelt: true });
     expect(toPiece(item("Chân váy jean", "bottom"))).toMatchObject({ short: false, takesBelt: false });

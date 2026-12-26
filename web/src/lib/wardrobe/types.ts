@@ -31,6 +31,8 @@ export type Piece = {
   /** Shorts and other bottoms that end above the knee. */
   short: boolean;
   hooded: boolean;
+  /** Stripes, checks, flowers and the like. Clothes only. */
+  patterned: boolean;
   /** Jeans or chinos, which may get a belt. */
   takesBelt: boolean;
   /** Suffers in the rain: canvas or suede shoes, sandals. */

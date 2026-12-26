@@ -32,6 +32,7 @@ type MatchDetails = {
   formality?: Formality;
   warmth?: Warmth;
   wearableOpen?: boolean;
+  patterned?: boolean;
   inWash?: boolean;
 };
 export type ClosetFolder = { id: string; name: string; order: number };
@@ -448,6 +449,7 @@ function matchDetails(entry: Entry): MatchDetails {
     formality: oneOf(FORMALITIES, entry.formality),
     warmth: oneOf(WARMTHS, entry.warmth),
     wearableOpen: flag(entry.wearableOpen),
+    patterned: flag(entry.patterned),
     inWash: flag(entry.inWash),
   };
 }

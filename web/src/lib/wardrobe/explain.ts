@@ -24,6 +24,8 @@ export function explainLook(slots: Slots, language: "vi" | "en"): { title: strin
     else if (gap < 0) sentences.push(vi ? "Trên đậm, dưới sáng, cảm giác thoải mái." : "Darker on top, lighter below, for a relaxed feel.");
     else sentences.push(vi ? "Trên sáng, dưới đậm nên tổng thể vững mắt." : "Lighter on top, grounded by a darker bottom.");
   }
+  const patterned = [...main, ...layers].filter((piece) => piece.patterned);
+  if (patterned.length === 1 && main.length + layers.length > 1) sentences.push(vi ? `Họa tiết của ${lowerFirst(patterned[0].name)} là điểm nhấn, các món còn lại để trơn.` : `The pattern on ${lowerFirst(patterned[0].name)} is the focus; the rest stays plain.`);
   if (layer && over) sentences.push(vi ? `Mặc ${lowerFirst(layer.name)} ở giữa, cởi ${lowerFirst(over.name)} khi ấm lên.` : `Wear ${lowerFirst(layer.name)} in the middle and take off ${lowerFirst(over.name)} when it warms up.`);
   else if (layer) sentences.push(vi ? `Khoác ${lowerFirst(layer.name)} bên ngoài.` : `Put ${lowerFirst(layer.name)} on over it.`);
   return { title, reason: sentences.join(" ") };

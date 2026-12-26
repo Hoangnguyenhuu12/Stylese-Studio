@@ -202,7 +202,7 @@ describe("backup file", () => {
   });
 
   it("keeps the matching details", async () => {
-    const details = { colorHex: "#aabbcc", formality: "formal", warmth: "warm", wearableOpen: false, inWash: true } as const;
+    const details = { colorHex: "#aabbcc", formality: "formal", warmth: "warm", wearableOpen: false, patterned: true, inWash: true } as const;
     await db.addItem({ ...draft, ...details });
     const file = await db.exportCloset();
     await freshBrowser();
@@ -211,10 +211,10 @@ describe("backup file", () => {
   });
 
   it("drops matching details it does not know", async () => {
-    await db.importCloset(backup({ items: [{ ...jeans, colorHex: "red", formality: "Formal", warmth: 3, wearableOpen: "yes", inWash: 1 }] }));
+    await db.importCloset(backup({ items: [{ ...jeans, colorHex: "red", formality: "Formal", warmth: 3, wearableOpen: "yes", patterned: "yes", inWash: 1 }] }));
     const [item] = (await db.readCloset()).items;
     expect(item.name).toBe(jeans.name);
-    for (const key of ["colorHex", "formality", "warmth", "wearableOpen", "inWash"] as const) expect(item[key]).toBeUndefined();
+    for (const key of ["colorHex", "formality", "warmth", "wearableOpen", "patterned", "inWash"] as const) expect(item[key]).toBeUndefined();
   });
 
   it("adds only what is missing and never changes current items", async () => {
@@ -380,7 +380,7 @@ describe("cutouts and their originals", () => {
 });
 
 describe("ratings", () => {
-  const piece = (id: string, category: "top" | "bottom") => ({ id, name: id, category, hex: "#808080", warmth: 1, formality: 2, open: false, short: false, hooded: false, takesBelt: false, rainShy: false, kind: "other" as const, gold: false, inWash: false });
+  const piece = (id: string, category: "top" | "bottom") => ({ id, name: id, category, hex: "#808080", warmth: 1, formality: 2, open: false, short: false, hooded: false, patterned: false, takesBelt: false, rainShy: false, kind: "other" as const, gold: false, inWash: false });
   const answer = (rater: string, wear: boolean): Rating => {
     const sample = { context: "office", weather: "hot", score: 1, tier: 0, slots: { top: piece("a", "top"), layer: null, over: null, bottom: piece("b", "bottom"), dress: null, shoes: null, extras: [] } } as const;
     const slots = { ...sample.slots, extras: [] };

@@ -3,7 +3,7 @@ import type { ClosetCategory, ClosetItem } from "../closet-db";
 import { FORMALITIES, WARMTHS, type AccessoryKind, type Formality, type Piece, type Warmth } from "./types";
 
 export type Described = Pick<ClosetItem, "name" | "category" | "color">;
-export type GuessedAttributes = { colorHex: string; formality: Formality; warmth: Warmth; wearableOpen: boolean };
+export type GuessedAttributes = { colorHex: string; formality: Formality; warmth: Warmth; wearableOpen: boolean; patterned: boolean };
 
 export const UNKNOWN_COLOR = "#8c8c8c";
 const DENIM = "#4d6c92";
@@ -246,11 +246,17 @@ export function searchKind(name: string, category: ClosetCategory): string | und
   const text = read(name);
   return SEARCH_KINDS[category]?.find(([, names]) => !names || has(text, names))?.[0];
 }
+const PATTERN = "họa tiết|hoạ tiết|hoa|kẻ|sọc|caro|ca rô|chấm bi|in hình|da báo|rằn ri|=vằn|loang|thổ cẩm|floral|flowers|stripe|stripes|striped|plaid|check|checked|checkered|gingham|tartan|flannel|polka|polka dot|leopard|zebra|camo|paisley|print|printed|patterned|tie dye";
+/** Says there is no pattern, or names a color after a flower. */
+const NO_PATTERN = "trơn|không họa tiết|không hoạ tiết|màu hoa|hoa cà|hoa đào|plain|solid";
 const canOpen = (name: Words) => has(name, OPENS) || (has(name, "shirt") && !has(name, "t shirt"));
+
+/** Patterns on shoes and accessories are too small to clash. */
+export const isClothing = (category: ClosetCategory) => category !== "shoes" && category !== "accessory";
 
 export function guessAttributes(item: Described): GuessedAttributes {
   const name = read(item.name);
-  return { ...guessType(name, item.category), colorHex: guessColor(item), wearableOpen: item.category === "top" && canOpen(name) };
+  return { ...guessType(name, item.category), colorHex: guessColor(item), wearableOpen: item.category === "top" && canOpen(name), patterned: isClothing(item.category) && has(name, PATTERN) && !has(name, NO_PATTERN) };
 }
 
 /** First match wins: "áo khoác" before "áo", and clothes before accessories, so "áo có mũ" is no hat. */
@@ -297,6 +303,7 @@ export function toPiece(item: ClosetItem): Piece {
     open: category === "top" && (item.wearableOpen ?? guess.wearableOpen),
     short: bottom && has(name, SHORT),
     hooded: (category === "top" || category === "outerwear") && has(name, "hoodie|hoodies|hood|hooded|có mũ|có nón|liền mũ"),
+    patterned: isClothing(category) && (item.patterned ?? guess.patterned),
     takesBelt: bottom && has(name, JEANS + "|" + CHINOS) && !has(name, "váy|skirt"),
     rainShy: category === "shoes" && !has(name, "nhựa|cao su|rubber|chống nước|waterproof") && has(name, "vải|canvas|converse|vans|da lộn|suede|nubuck|nhung|espadrille|sandal|sandals|xăng đan"),
     kind: (category === "accessory" && KINDS.find(([, names]) => has(name, names))?.[0]) || "other",

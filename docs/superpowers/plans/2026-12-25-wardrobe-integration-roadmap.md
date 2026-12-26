@@ -346,6 +346,9 @@ So bộ luật với thứ tự ngẫu nhiên và với bản bỏ từng thành
 
 **Công cụ chấm ✅:** `closet/rate/page.tsx`, `lib/wardrobe/rating.ts`. Chọn đều theo dịp, thời tiết và ba nhóm điểm; xuất JSON và CSV.
 
+**Họa tiết và màu áo khoác ✅:** `score.ts`. Hai món họa tiết không còn vào nhóm "Hợp nhất"; áo khoác chỏi màu với đồ bên trong bị trừ điểm.
+Họa tiết đoán từ tên món, sửa được trong form; chưa đọc từ ảnh.
+
 **Gu trong quiz ✅:** `lib/wardrobe/taste.ts`, điểm cộng nhỏ theo màu và phong cách yêu thích.
 
 **Chưa làm:** chấm 100 bộ ở trên, nên trọng số trong `tuning.ts` mới là ước lượng.

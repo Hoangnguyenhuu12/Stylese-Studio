@@ -1,5 +1,5 @@
 // Based on "Every outfit you own", Copyright (c) 2026 Javier Recio, MIT. See THIRD_PARTY_NOTICES.md.
-import type { ToneReader } from "./color";
+import { hueDistance, strength, type ToneReader } from "./color";
 import { LOCAL_WEIGHTS, WEIGHTS, type LocalRules } from "./tuning";
 import type { Piece, Weather } from "./types";
 
@@ -31,7 +31,7 @@ export function shoeValue(shoes: Piece, base: Piece, bottom: Piece | null, { for
 
 /** Score the clothes without shoes: `[top, bottom, ...layers]` or `[dress, ...layers]`. Higher is better. */
 export function scoreClothes(clothes: Piece[], context: ScoreContext): number {
-  const { formality: target, warmth: warmthTarget, worn, tone } = context;
+  const { formality: target, warmth: warmthTarget, worn, tone, rules } = context;
   let sum = 0, highest = -Infinity, lowest = Infinity, sportTop = false, sportBottom = false;
   for (const piece of clothes) {
     sum += piece.formality;
@@ -61,10 +61,11 @@ export function scoreClothes(clothes: Piece[], context: ScoreContext): number {
   const top = tone(clothes[0]), bottom = tone(clothes[1]);
   const { lightness, hue } = WEIGHTS;
   const contrast = Math.abs(top.lightness - bottom.lightness);
-  score += contrast < lightness.closeBelow ? lightness.close : contrast > lightness.apartAbove ? lightness.apart : lightness.between;
+  const share = rules.patterns && (clothes[0].patterned || clothes[1].patterned) ? LOCAL_WEIGHTS.patternColorShare : 1;
+  score += (contrast < lightness.closeBelow ? lightness.close : contrast > lightness.apartAbove ? lightness.apart : lightness.between) * share;
   if (top.saturation > hue.colourfulAbove && bottom.saturation > hue.colourfulAbove) {
-    const turn = Math.abs(top.hue - bottom.hue), distance = Math.min(turn, 360 - turn);
-    score += distance < hue.nearBelow ? hue.near : distance > hue.oppositeAbove ? hue.opposite : hue.clash;
+    const distance = hueDistance(top, bottom);
+    score += (distance < hue.nearBelow ? hue.near : distance > hue.oppositeAbove ? hue.opposite : hue.clash) * share;
   }
   for (const piece of clothes) {
     score -= (worn[piece.id] || 0) * WEIGHTS.worn;
@@ -94,10 +95,27 @@ export function layerPenalty(base: Piece, layer: Piece | undefined, over: Piece 
   return parts;
 }
 
-/** Stylese rules for heat and rain. Zero when the rule is off or the weather is different. */
+/** True when a layer fights with a piece under it: two loud colors, or a strong color against an unrelated one. */
+export function layerClashes(layer: Piece, under: Piece, tone: ToneReader): boolean {
+  const { loudAbove, vividAbove, tintedAbove } = LOCAL_WEIGHTS.layerColor;
+  const a = tone(layer), b = tone(under);
+  const weak = Math.min(strength(a), strength(b)), strong = Math.max(strength(a), strength(b));
+  if (weak > loudAbove) return true;
+  const distance = hueDistance(a, b);
+  return weak > tintedAbove && strong > vividAbove && distance >= WEIGHTS.hue.nearBelow && distance <= WEIGHTS.hue.oppositeAbove;
+}
+
+/** Stylese rules for patterns, layer colors, heat and rain. Zero when the rule is off or does not apply. */
 export function localPenalty(clothes: Piece[], shoes: Piece | null, context: ScoreContext): number {
   const { weather, rules, tone } = context;
   let penalty = 0;
+  if (rules.patterns) penalty += Math.max(0, clothes.filter((piece) => piece.patterned).length - 1) * LOCAL_WEIGHTS.extraPattern;
+  if (rules.layerColor) {
+    // `clothes` runs from the body outwards: a dress, or a top and a bottom, then the layers.
+    for (let index = clothes[0].category === "dress" ? 1 : 2; index < clothes.length; index++) {
+      if (clothes.slice(0, index).some((under) => layerClashes(clothes[index], under, tone))) penalty += LOCAL_WEIGHTS.layerColor.penalty;
+    }
+  }
   if (weather === "hot" && rules.hot) {
     penalty += (clothes.length - (clothes[0].category === "dress" ? 1 : 2)) * LOCAL_WEIGHTS.hotLayer;
     for (const piece of clothes) penalty += (piece.warmth - 1) * LOCAL_WEIGHTS.hotWarmthStep;

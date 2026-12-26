@@ -2,7 +2,7 @@
 import { colorName } from "../photo-details";
 import type { STYLE } from "../vocab.generated";
 import { colorToHex } from "./attributes";
-import type { ToneReader } from "./color";
+import { strength, type ToneReader } from "./color";
 import { TASTE_WEIGHTS } from "./tuning";
 import type { Piece } from "./types";
 
@@ -15,7 +15,7 @@ export type Taste = { colors: string[]; styles: ReadableStyle[] };
 
 const SHOWS: Record<ReadableStyle, (piece: Piece, tone: ToneReader) => boolean> = {
   // Black, white, gray and muted beige or navy: little spread between red, green and blue.
-  minimalist: (piece, tone) => { const { saturation, lightness } = tone(piece); return saturation * (1 - Math.abs(2 * lightness - 1)) < 0.2; },
+  minimalist: (piece, tone) => strength(tone(piece)) < 0.2,
   elegant: (piece) => piece.formality >= 3,
   casual: (piece) => piece.formality === 2,
   sporty: (piece) => piece.formality === 1,
