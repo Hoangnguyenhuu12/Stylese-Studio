@@ -411,6 +411,11 @@ html[data-theme="dark"] .chat-closet-toggle { background:rgba(48,48,48,.86); }
 .chat-copy-btn:hover { color:var(--ink); }
 
 /* Closet search and item editing */
+.situation-box { margin:0 0 24px; }
+.situation-box label { display:block; margin-bottom:8px; font-size:13px; font-weight:600; }
+.situation-box > div { display:flex; flex-wrap:wrap; gap:12px; }
+.situation-box input { flex:1 1 280px; }
+.situation-box p { min-height:21px; margin-top:8px; color:var(--muted); font-size:13px; line-height:1.6; }
 .closet-search { display:flex; flex-wrap:wrap; align-items:end; gap:16px; margin:0 0 32px; }
 .closet-search label { display:flex; flex-direction:column; gap:8px; flex:0 1 200px; font-size:13px; font-weight:600; }
 .closet-search label:first-child { flex:1 1 280px; }

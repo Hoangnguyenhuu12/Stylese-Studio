@@ -10,10 +10,10 @@ const DENIM = "#4d6c92";
 
 // ---------- finding Vietnamese and English words ----------
 
-type Words = { words: string[]; plain: boolean };
+export type Words = { words: string[]; plain: boolean };
 const strip = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
 
-function read(value: string): Words {
+export function read(value: string): Words {
   const text = value.normalize("NFC").toLowerCase();
   return { words: text.split(/[^\p{L}\p{N}]+/u).filter(Boolean), plain: strip(text) === text.normalize("NFD") };
 }
@@ -23,7 +23,7 @@ function read(value: string): Words {
  * whole text was typed without them, so "cổ" is never read as "có" and "tay" is not "tây".
  * A leading "=" keeps the accents required, for words that turn into another one without them.
  */
-function indexOf({ words, plain }: Words, term: string): number {
+export function indexOf({ words, plain }: Words, term: string): number {
   const exact = term.startsWith("=");
   const wanted = (exact ? term.slice(1) : term).split(" ");
   const loose = plain && !exact;

@@ -9,6 +9,7 @@ import { outfitGrid } from "@/lib/wardrobe/grid";
 import { toIdeas } from "@/lib/wardrobe/ideas";
 import { restoreLook } from "@/lib/wardrobe/edit";
 import { CONTEXTS, WEATHERS, type LayerChoice, type MatchRequest, type Slots, type WardrobeContext, type Weather } from "@/lib/wardrobe/types";
+import type { Situation } from "@/lib/wardrobe/situation";
 import { localDate, recentWear } from "@/lib/wardrobe/wear";
 import { usePreferences } from "../../components/preferences";
 import { TasteNote, useTaste } from "../../components/taste";
@@ -23,6 +24,7 @@ import { LookCard } from "./look-card";
 import { LookEditor } from "./look-editor";
 import { OutfitGridTable } from "./outfit-grid";
 import { PieceGlyph } from "./piece-glyph";
+import { SituationBox } from "./situation-box";
 import { UndoHide, type HiddenNow } from "./undo-hide";
 
 const TIERS: { title: Label; note: Label }[] = [
@@ -70,6 +72,13 @@ export default function OutfitsPage() {
 
   function change<T>(set: (value: T) => void, value: T) { set(value); setLimit(PAGE_SIZE); }
   const toggle = (id: string) => change(setChosen, keep.includes(id) ? keep.filter((other) => other !== id) : [...keep, id]);
+  function applySituation(situation: Situation) {
+    if (situation.context) setContext(situation.context);
+    if (situation.weather) setWeather(situation.weather);
+    // Not mentioned means no wish: leftovers from the last sentence would narrow the results unseen.
+    setLayers(situation.layers ?? "any");
+    change(setChosen, situation.keep);
+  }
   const card = { pieces, photos, language };
   const dayName = (date: string) => date === today ? (vi ? "Hôm nay" : "Today") : new Date(`${date}T00:00:00`).toLocaleDateString(vi ? "vi-VN" : "en-US", { weekday: "long", day: "numeric", month: "numeric", year: "numeric" });
   const history = (view !== "worn" ? (view === "saved" ? savedLooks : hidden).map((look) => ({ key: look.id, itemIds: look.itemIds, tag: "" })) : wears.map((wear) => ({ key: wear.date, itemIds: wear.itemIds, tag: dayName(wear.date) }))).map((entry) => ({ ...entry, ...restoreLook(entry.itemIds, pieces) }));
@@ -81,6 +90,7 @@ export default function OutfitsPage() {
   return <main className="site-shell"><div className="workspace closet-workspace">{heading}
     <div className="view-switch" role="group" aria-label={vi ? "Xem" : "Show"}>{(Object.keys(VIEWS) as View[]).filter((value) => value !== "hidden" || hidden.length > 0 || view === "hidden").map((value) => <button key={value} type="button" aria-pressed={view === value} onClick={() => { setView(value); setJustHidden(null); }}>{VIEWS[value][language]}{value === "saved" && savedLooks.length > 0 && ` (${savedLooks.length})`}</button>)}</div>
     {view !== "ideas" && view !== "grid" ? (history.length ? <ul className="outfit-grid">{history.map((entry) => <li key={entry.key}><LookCard {...card} slots={entry.slots} missing={entry.missing} tag={entry.tag} onEdit={() => setEditing(entry.slots)} /></li>)}</ul> : <div className="folder-empty glass-panel"><p>{view === "hidden" ? (vi ? "Không còn bộ nào bị ẩn." : "No outfits are hidden.") : view === "saved" ? (vi ? "Chưa lưu bộ nào. Bấm Lưu ở một bộ đồ, bộ đó sẽ nằm ở đây." : "Nothing saved yet. Choose Save on an outfit to keep it here.") : (vi ? "Chưa ghi ngày nào. Bấm Mặc hôm nay ở một bộ đồ để bắt đầu." : "Nothing recorded yet. Choose Wear today on an outfit to start.")}</p></div>) : <>
+    <SituationBox pieces={pieces} language={language} onRead={applySituation} />
     <div className="closet-search outfit-filters">
       <LabelSelect label={vi ? "Dịp" : "Occasion"} value={context} values={CONTEXTS} labels={CONTEXT_LABELS} language={language} onChange={(value) => change(setContext, value)} />
       <LabelSelect label={vi ? "Thời tiết" : "Weather"} value={weather} values={WEATHERS} labels={WEATHER_LABELS} language={language} onChange={(value) => change(setWeather, value)} />
