@@ -165,6 +165,13 @@ FORMALITY_LABELS_VI: dict[str, str] = {
 }
 
 
+# ---------- Personal closet only ----------
+# Not used by the KB, the search tool or the training data, so they stay out of OCCASION and SEASON.
+WEATHER: tuple[str, ...] = ("hot", "mild", "cool", "cold", "rainy")
+WARMTH: tuple[str, ...] = ("light", "medium", "warm")
+WARDROBE_CONTEXT: tuple[str, ...] = (*OCCASION, "workout")
+
+
 def validate_enum_values(values: list[str], allowed: frozenset[str]) -> tuple[list[str], list[str]]:
     """Split values into (valid, invalid) based on membership in allowed set.
 
