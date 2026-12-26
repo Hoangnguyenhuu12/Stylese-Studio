@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { addItem, addWish, categories, categoryLabel, isStorageFull, photoOf, readImage, updateItem, updateWish, webAddress, type ClosetCategory, type ClosetFolder, type ClosetItem, type WishItem } from "@/lib/closet";
 import { cutPhoto, shrinkImage } from "@/lib/image";
 import { colorName } from "@/lib/photo-details";
-import { guessAttributes, isClothing, namesColor } from "@/lib/wardrobe/attributes";
+import { guessAttributes, isClothing, namesColor, namesPattern } from "@/lib/wardrobe/attributes";
 import { FORMALITIES, WARMTHS, type Formality, type Warmth } from "@/lib/wardrobe/types";
 import { BlobImage } from "./blob-image";
 import { ClosetImage } from "./closet-image";
@@ -12,7 +12,7 @@ const FORMALITY_LABELS: Record<Formality, [vi: string, en: string]> = { athletic
 const WARMTH_LABELS: Record<Warmth, [vi: string, en: string]> = { light: ["Mỏng, mát", "Light"], medium: ["Vừa", "Medium"], warm: ["Dày, ấm", "Warm"] };
 
 /** `cut` is null when the background could not be removed; `hex` is the item's average color. `stored` means it is the photo the item already had. */
-type Photo = { original: Blob; cut: Blob | null; hex?: string; stored: boolean };
+type Photo = { original: Blob; cut: Blob | null; hex?: string; patterned?: boolean; stored: boolean };
 
 type Props = {
   /** The item to edit. Leave out to add a new one. */
@@ -63,9 +63,9 @@ export function ItemForm({ item, folders, defaultFolderId, language, wish = fals
     if (!file) return;
     try {
       const original = await shrinkImage(file);
-      const { cut, hex } = await cutPhoto(original).catch(() => ({ cut: null, hex: undefined }));
+      const { cut, hex, patterned: looks } = await cutPhoto(original).catch(() => ({ cut: null, hex: undefined, patterned: undefined }));
       if (pick !== latestPick.current) return;
-      setPhoto({ original, cut, hex, stored: false });
+      setPhoto({ original, cut, hex, patterned: looks, stored: false });
       setWantCut(true);
       setDropImage(false);
     } catch {
@@ -86,8 +86,8 @@ export function ItemForm({ item, folders, defaultFolderId, language, wish = fals
     try {
       const original = await readImage(item.originalImageId ?? item.imageId);
       if (!original) throw new Error("The photo is missing");
-      const { cut, hex } = await cutPhoto(original).catch(() => ({ cut: null, hex: undefined }));
-      if (pick === latestPick.current) setPhoto({ original, cut, hex, stored: true });
+      const { cut, hex, patterned: looks } = await cutPhoto(original).catch(() => ({ cut: null, hex: undefined, patterned: undefined }));
+      if (pick === latestPick.current) setPhoto({ original, cut, hex, patterned: looks, stored: true });
     } catch {
       if (pick !== latestPick.current) return;
       setWantCut(!on);
@@ -102,12 +102,14 @@ export function ItemForm({ item, folders, defaultFolderId, language, wish = fals
   // What the user wrote or picked wins. The photo only fills in a color nobody gave.
   const fromPhoto = colorHex || namesColor(color) || namesColor(name) ? undefined : photoHex;
   const shownHex = colorHex ?? fromPhoto ?? guess.colorHex;
+  const photoPatterned = !dropping && photo?.patterned && namesPattern(name) === undefined;
+  const guessedPattern = guess.patterned || Boolean(photoPatterned);
   const hasPhoto = Boolean(photo || item?.imageId);
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (!name.trim() || saving || preparing) return;
-    const draft = { name: name.trim(), category, color: color.trim() || (fromPhoto ? colorName(fromPhoto, language) : ""), folderId: known(folderId) || undefined, formality, warmth, colorHex: colorHex ?? fromPhoto, wearableOpen: category === "top" ? wearableOpen : undefined, patterned: isClothing(category) ? patterned : undefined, inWash: inWash || undefined };
+    const draft = { name: name.trim(), category, color: color.trim() || (fromPhoto ? colorName(fromPhoto, language) : ""), folderId: known(folderId) || undefined, formality, warmth, colorHex: colorHex ?? fromPhoto, wearableOpen: category === "top" ? wearableOpen : undefined, patterned: isClothing(category) ? patterned ?? (photoPatterned || undefined) : undefined, inWash: inWash || undefined };
     if (wish && url.trim() && !webAddress(url)) { setError(vi ? "Link cần bắt đầu bằng https://" : "The link must start with https://"); return; }
     const details = wish ? { ...draft, priceVnd: Number(price) || undefined, url: webAddress(url) } : draft;
     const [add, update] = wish ? [addWish, updateWish] : [addItem, updateItem];
@@ -148,14 +150,14 @@ export function ItemForm({ item, folders, defaultFolderId, language, wish = fals
     </div>
     <details className="match-details">
       <summary>{vi ? "Chi tiết để phối đồ" : "Details for outfit matching"}</summary>
-      <p>{vi ? "Stylese tự đoán từ tên, loại và màu. Chỉ cần sửa khi đoán sai." : "Stylese guesses these from the name, category and color. Change them only if a guess is wrong."}</p>
+      <p>{vi ? "Stylese tự đoán từ tên, loại, màu và ảnh. Chỉ cần sửa khi đoán sai." : "Stylese guesses these from the name, category, color and photo. Change them only if a guess is wrong."}</p>
       <div className="form-grid">
         <label>{vi ? "Độ trang trọng" : "Formality"}<select className="form-input" value={formality ?? ""} onChange={(e) => setFormality((e.target.value || undefined) as Formality | undefined)}><option value="">{vi ? "Tự đoán" : "Guess"}: {label(FORMALITY_LABELS[guess.formality])}</option>{FORMALITIES.map((value) => <option key={value} value={value}>{label(FORMALITY_LABELS[value])}</option>)}</select></label>
         <label>{vi ? "Độ ấm" : "Warmth"}<select className="form-input" value={warmth ?? ""} onChange={(e) => setWarmth((e.target.value || undefined) as Warmth | undefined)}><option value="">{vi ? "Tự đoán" : "Guess"}: {label(WARMTH_LABELS[guess.warmth])}</option>{WARMTHS.map((value) => <option key={value} value={value}>{label(WARMTH_LABELS[value])}</option>)}</select></label>
         <div className="match-color"><label>{vi ? "Màu để phối" : "Matching color"}{colorHex ? "" : fromPhoto ? (vi ? " (từ ảnh)" : " (from the photo)") : vi ? " (tự đoán)" : " (guessed)"}<input type="color" value={shownHex} onChange={(e) => setColorHex(e.target.value)} /></label>{colorHex && <button type="button" className="glass-button" onClick={() => setColorHex(undefined)}>{vi ? "Dùng màu tự đoán" : "Use the guess"}</button>}</div>
         <div className="match-checks">
           {category === "top" && <label className="check-label"><input type="checkbox" checked={wearableOpen ?? guess.wearableOpen} onChange={(e) => setWearableOpen(e.target.checked === guess.wearableOpen ? undefined : e.target.checked)} />{vi ? "Mặc mở như áo khoác được" : "Can be worn open over another top"}</label>}
-          {isClothing(category) && <label className="check-label"><input type="checkbox" checked={patterned ?? guess.patterned} onChange={(e) => setPatterned(e.target.checked === guess.patterned ? undefined : e.target.checked)} />{vi ? "Có họa tiết (kẻ, hoa, chấm bi…)" : "Has a pattern (stripes, flowers, dots…)"}</label>}
+          {isClothing(category) && <label className="check-label"><input type="checkbox" checked={patterned ?? guessedPattern} onChange={(e) => setPatterned(e.target.checked === guessedPattern ? undefined : e.target.checked)} />{vi ? "Có họa tiết (kẻ, hoa, chấm bi…)" : "Has a pattern (stripes, flowers, dots…)"}{patterned === undefined && photoPatterned && (vi ? " · từ ảnh" : " · from the photo")}</label>}
           {!wish && <label className="check-label"><input type="checkbox" checked={inWash} onChange={(e) => setInWash(e.target.checked)} />{vi ? "Đang giặt, chưa mặc được" : "In the wash"}</label>}
         </div>
       </div>

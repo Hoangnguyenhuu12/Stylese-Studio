@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ClosetCategory, ClosetItem } from "../closet-db";
-import { colorToHex, guessAttributes, toPiece } from "./attributes";
+import { colorToHex, guessAttributes, toPiece, namesPattern } from "./attributes";
 
 const item = (name: string, category: ClosetCategory, extra: Partial<ClosetItem> = {}): ClosetItem => ({ id: "x", name, category, color: "", createdAt: "", order: 0, ...extra });
 
@@ -98,6 +98,7 @@ describe("toPiece", () => {
   it("sees patterns in names, on clothes only", () => {
     for (const name of ["Áo sơ mi kẻ sọc", "Áo hoa nhí", "ao caro do", "Áo chấm bi", "Striped shirt", "Floral blouse"]) expect(toPiece(item(name, "top")).patterned, name).toBe(true);
     for (const name of ["Áo thun trắng", "Áo màu hoa cà", "Áo thun trơn", "Áo khoác Vans", "ao van den", "Plain shirt"]) expect(toPiece(item(name, "top")).patterned, name).toBe(false);
+    expect(["Áo kẻ", "Áo thun trơn", "Áo xanh"].map(namesPattern)).toEqual([true, false, undefined]);
     expect(toPiece(item("Giày hoa", "shoes")).patterned).toBe(false);
     expect(toPiece(item("Áo thun trắng", "top", { patterned: true })).patterned).toBe(true);
     expect(toPiece(item("Áo kẻ", "top", { patterned: false })).patterned).toBe(false);

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { addItem, categories, categoryLabel, isStorageFull, type ClosetCategory, type ClosetFolder } from "@/lib/closet";
 import { cutPhoto, pictureRatio, shrinkImage } from "@/lib/image";
 import { colorName, firstCategory, isPhotoFile, nameFromFile, plainName } from "@/lib/photo-details";
-import { guessAttributes, namesColor } from "@/lib/wardrobe/attributes";
+import { guessAttributes, isClothing, namesColor, namesPattern } from "@/lib/wardrobe/attributes";
 import { BlobImage } from "./blob-image";
 
 type Ready = { original: Blob; cut: Blob | null };
@@ -19,6 +19,9 @@ type Row = {
   /** Set once the user picks a type, so the guess leaves it alone. */
   categoryPicked: boolean;
   hex: string;
+  /** What the photo looks like, and the user's own answer once given. */
+  photoPatterned: boolean;
+  patterned?: boolean;
 };
 
 type Props = {
@@ -57,6 +60,7 @@ export function PhotoUploader({ folders, defaultFolderId, language, onSaved }: P
   const failed = rows.filter((row) => row.status === "failed").length;
   const finished = ready.length + failed;
   const busy = finished < rows.length;
+  const guessedPattern = (row: Row) => namesPattern(row.name) ?? row.photoPatterned;
   const nameOf = (row: Row) => row.name.trim() || plainName(row.category, row.hex, language);
 
   const change = useCallback((id: string, patch: (row: Row) => Partial<Row>) => {
@@ -72,12 +76,12 @@ export function PhotoUploader({ folders, defaultFolderId, language, onSaved }: P
       change(id, () => ({ status: "working" }));
       try {
         const original = await shrinkImage(file);
-        const { cut, hex } = await cutPhoto(original);
+        const { cut, hex, patterned } = await cutPhoto(original);
         const ratio = cut ? await pictureRatio(cut) : undefined;
         change(id, (current) => {
           const category = current.categoryPicked ? current.category : firstCategory(name, ratio);
           // A color in the file name beats the average of the photo.
-          return { status: "ready", photo: { original, cut }, wantCut: cut !== null, category, hex: namesColor(name) ? guessAttributes({ name, category, color: "" }).colorHex : hex };
+          return { status: "ready", photo: { original, cut }, wantCut: cut !== null, category, hex: namesColor(name) ? guessAttributes({ name, category, color: "" }).colorHex : hex, photoPatterned: patterned };
         });
       } catch { change(id, () => ({ status: "failed" })); }
     }
@@ -90,7 +94,7 @@ export function PhotoUploader({ folders, defaultFolderId, language, onSaved }: P
     for (const file of photos) {
       if ([...known.current, ...fresh].some((row) => sameFile(row.file, file))) continue;
       const name = nameFromFile(file.name);
-      fresh.push({ id: crypto.randomUUID(), file, status: "waiting", wantCut: true, name, category: firstCategory(name), categoryPicked: false, hex: "#8c8c8c" });
+      fresh.push({ id: crypto.randomUUID(), file, status: "waiting", wantCut: true, name, category: firstCategory(name), categoryPicked: false, hex: "#8c8c8c", photoPatterned: false });
     }
     const notPhotos = files.length - photos.length, repeated = photos.length - fresh.length;
     setNote([
@@ -168,7 +172,7 @@ export function PhotoUploader({ folders, defaultFolderId, language, onSaved }: P
     for (const row of ready) {
       const cut = row.wantCut ? row.photo!.cut : null;
       try {
-        await addItem({ name: nameOf(row), category: row.category, color: colorName(row.hex, language), colorHex: row.hex, folderId: folderId || undefined }, cut ?? row.photo!.original, cut ? row.photo!.original : undefined);
+        await addItem({ name: nameOf(row), category: row.category, color: colorName(row.hex, language), colorHex: row.hex, patterned: isClothing(row.category) ? row.patterned ?? (guessedPattern(row) || undefined) : undefined, folderId: folderId || undefined }, cut ?? row.photo!.original, cut ? row.photo!.original : undefined);
         done.add(row.id);
         setSaved(done.size);
       } catch (cause) {
@@ -200,7 +204,7 @@ export function PhotoUploader({ folders, defaultFolderId, language, onSaved }: P
     <p className="uploader-note" role="status">{[progress, note].filter(Boolean).join(" ")}</p>
     {error && <p className="form-error" role="alert">{error}</p>}
     {rows.length > 0 && <form className="glass-panel closet-form" aria-label={title} onSubmit={save}>
-      <div className="form-heading"><h2 ref={heading} tabIndex={-1}>{title}</h2><p>{vi ? "Tên, loại và màu được đoán từ tên tệp và hình ảnh. Sửa chỗ nào chưa đúng rồi lưu." : "Names, categories and colors are guessed from the file name and the photo. Fix any that are wrong, then save."}</p></div>
+      <div className="form-heading"><h2 ref={heading} tabIndex={-1}>{title}</h2><p>{vi ? "Tên, loại, màu và họa tiết được đoán từ tên tệp và hình ảnh. Sửa chỗ nào chưa đúng rồi lưu." : "Names, categories, colors and patterns are guessed from the file name and the photo. Fix any that are wrong, then save."}</p></div>
       <fieldset disabled={saving}>
         <ul className="upload-grid">{rows.map((row) => {
           const cut = row.wantCut ? row.photo?.cut : null;
@@ -212,6 +216,7 @@ export function PhotoUploader({ folders, defaultFolderId, language, onSaved }: P
               <label>{vi ? "Loại" : "Category"}<select className="form-input" value={row.category} onChange={(event) => change(row.id, () => ({ category: event.target.value as ClosetCategory, categoryPicked: true }))}>{(Object.keys(categories) as ClosetCategory[]).map((value) => <option key={value} value={value}>{categoryLabel(value, language)}</option>)}</select></label>
               {row.status === "ready" && <>
                 <label className="upload-color"><input type="color" value={row.hex} onChange={(event) => change(row.id, () => ({ hex: event.target.value }))} />{vi ? "Màu" : "Color"}: {colorName(row.hex, language)}</label>
+                {isClothing(row.category) && <label className="check-label"><input type="checkbox" checked={row.patterned ?? guessedPattern(row)} onChange={(event) => change(row.id, () => ({ patterned: event.target.checked }))} />{vi ? "Có họa tiết" : "Patterned"}</label>}
                 {row.photo?.cut ? <label className="check-label"><input type="checkbox" checked={row.wantCut} onChange={(event) => change(row.id, () => ({ wantCut: event.target.checked }))} />{vi ? "Tách nền" : "Remove background"}</label> : <p className="upload-hint">{vi ? "Chưa tách được nền, sẽ dùng ảnh gốc." : "Background not removed; the photo is used as it is."}</p>}
               </>}
             </>}

@@ -3,6 +3,7 @@
  * Background removal by color, on RGBA pixels. `cutOut` works when the item lies on a plain ground of
  * another color. On a busy or unevenly lit ground it gives up, and `segment` takes over.
  */
+import { looksPatterned } from "./pattern";
 import { segment } from "./segment";
 
 /** Distances in RGB space, and shares of the photo. */
@@ -81,10 +82,11 @@ export function meanColor(data: Uint8ClampedArray, width: number, height: number
   return "#" + sum.map((value) => Math.round(value / Math.max(1, count)).toString(16).padStart(2, "0")).join("");
 }
 
-export type CutResult = { box: ReturnType<typeof visibleBox>; hex: string };
+export type CutResult = { box: ReturnType<typeof visibleBox>; hex: string; patterned: boolean };
 
 /** Cut an item out, in place. `box` is null when the photo should stay as it is. */
 export function cutPixels(data: Uint8ClampedArray, width: number, height: number): CutResult {
   const isCut = isCutOut(data) || cutOut(data, width, height) || segment(data, width, height);
-  return { box: isCut ? visibleBox(data, width, height) : null, hex: meanColor(data, width, height, isCut) };
+  const box = isCut ? visibleBox(data, width, height) : null;
+  return { box, hex: meanColor(data, width, height, isCut), patterned: looksPatterned(data, width, height, box) };
 }

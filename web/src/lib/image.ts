@@ -100,21 +100,21 @@ function cutInWorker({ data, width, height }: ImageData): Promise<CutPixels> {
 /**
  * Cut the item out of its background and trim the empty space around it. Runs on this device.
  * `cut` is null when the background is not plain enough; the photo itself is then the best picture.
- * `hex` is the item's average color.
+ * `hex` is the item's average color, `patterned` a guess whether its fabric has a pattern.
  */
-export async function cutPhoto(photo: Blob): Promise<{ cut: Blob | null; hex: string }> {
+export async function cutPhoto(photo: Blob): Promise<{ cut: Blob | null; hex: string; patterned: boolean }> {
   const [canvas, context] = await draw(photo);
   const { width, height } = canvas;
   const read = () => context.getImageData(0, 0, width, height);
-  const { data, box, hex } = await cutInWorker(read()).catch((): CutPixels => {
+  const { data, box, hex, patterned } = await cutInWorker(read()).catch((): CutPixels => {
     const pixels = read().data as Uint8ClampedArray<ArrayBuffer>;
     return { data: pixels, ...cutPixels(pixels, width, height) };
   });
-  if (!box) return { cut: null, hex };
+  if (!box) return { cut: null, hex, patterned };
   // Resizing also clears the canvas.
   Object.assign(canvas, { width: box.width, height: box.height });
   context.putImageData(new ImageData(data, width, height), -box.left, -box.top);
   const webp = await encode(canvas, "image/webp", 0.88);
   // PNG where WebP is missing: JPEG has no transparency.
-  return { cut: webp?.type === "image/webp" ? webp : await encode(canvas, "image/png", 1), hex };
+  return { cut: webp?.type === "image/webp" ? webp : await encode(canvas, "image/png", 1), hex, patterned };
 }

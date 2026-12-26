@@ -22,7 +22,7 @@ describe("colors", () => {
   it("reads the item's color without its ground", () => {
     const side = 60, data = new Uint8ClampedArray(side * side * 4);
     for (let i = 0; i < side * side; i++) { const x = i % side, y = (i / side) | 0; data.set(x >= 15 && x < 45 && y >= 10 && y < 50 ? [200, 20, 30, 255] : [240, 240, 240, 255], i * 4); }
-    expect(cutPixels(data, side, side)).toEqual({ box: { left: 15, top: 10, width: 30, height: 40 }, hex: "#c8141e" });
+    expect(cutPixels(data, side, side)).toEqual({ box: { left: 15, top: 10, width: 30, height: 40 }, hex: "#c8141e", patterned: false });
   });
 });
 

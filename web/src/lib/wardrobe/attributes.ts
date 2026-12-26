@@ -249,6 +249,9 @@ export function searchKind(name: string, category: ClosetCategory): string | und
 const PATTERN = "họa tiết|hoạ tiết|hoa|kẻ|sọc|caro|ca rô|chấm bi|in hình|da báo|rằn ri|=vằn|loang|thổ cẩm|floral|flowers|stripe|stripes|striped|plaid|check|checked|checkered|gingham|tartan|flannel|polka|polka dot|leopard|zebra|camo|paisley|print|printed|patterned|tie dye";
 /** Says there is no pattern, or names a color after a flower. */
 const NO_PATTERN = "trơn|không họa tiết|không hoạ tiết|màu hoa|hoa cà|hoa đào|plain|solid";
+const saysPattern = (name: Words) => (has(name, NO_PATTERN) ? false : has(name, PATTERN) || undefined);
+/** Whether the name says the item is patterned or plain. Undefined when it says neither. */
+export const namesPattern = (name: string) => saysPattern(read(name));
 const canOpen = (name: Words) => has(name, OPENS) || (has(name, "shirt") && !has(name, "t shirt"));
 
 /** Patterns on shoes and accessories are too small to clash. */
@@ -256,7 +259,7 @@ export const isClothing = (category: ClosetCategory) => category !== "shoes" && 
 
 export function guessAttributes(item: Described): GuessedAttributes {
   const name = read(item.name);
-  return { ...guessType(name, item.category), colorHex: guessColor(item), wearableOpen: item.category === "top" && canOpen(name), patterned: isClothing(item.category) && has(name, PATTERN) && !has(name, NO_PATTERN) };
+  return { ...guessType(name, item.category), colorHex: guessColor(item), wearableOpen: item.category === "top" && canOpen(name), patterned: isClothing(item.category) && saysPattern(name) === true };
 }
 
 /** First match wins: "áo khoác" before "áo", and clothes before accessories, so "áo có mũ" is no hat. */

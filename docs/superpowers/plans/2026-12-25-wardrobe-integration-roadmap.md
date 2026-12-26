@@ -347,7 +347,7 @@ So bộ luật với thứ tự ngẫu nhiên và với bản bỏ từng thành
 **Công cụ chấm ✅:** `closet/rate/page.tsx`, `lib/wardrobe/rating.ts`. Chọn đều theo dịp, thời tiết và ba nhóm điểm; xuất JSON và CSV.
 
 **Họa tiết và màu áo khoác ✅:** `score.ts`. Hai món họa tiết không còn vào nhóm "Hợp nhất"; áo khoác chỏi màu với đồ bên trong bị trừ điểm.
-Họa tiết đoán từ tên món, sửa được trong form; chưa đọc từ ảnh.
+Họa tiết đoán từ tên món rồi tới ảnh (`lib/pattern.ts`, chạy trên máy, không dùng AI), sửa được trong form. Ảnh chụp người đang mặc còn đoán nhầm khá nhiều.
 
 **Gu trong quiz ✅:** `lib/wardrobe/taste.ts`, điểm cộng nhỏ theo màu và phong cách yêu thích.
 
