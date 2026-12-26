@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
 
 from outfitmatch.stylist.remote import (
@@ -162,3 +163,29 @@ def test_all_providers_fail_raises_last_error():
         pytest.raises(RuntimeError, match="g2"),
     ):
         gen_fn(None, None, [{"role": "user", "content": "hi"}])
+
+
+@pytest.mark.parametrize(
+    ("base", "declared"),
+    [("http://127.0.0.1:11434/v1", True), ("https://api.openai.com/v1", False)],
+)
+def test_a_split_off_tool_call_is_put_back(monkeypatch, base, declared):
+    """Ollama returns the call beside an empty text, and only when the tool is declared."""
+    sent = []
+    call = {"function": {"name": "search_outfits", "arguments": '{"occasion": "office"}'}}
+    broken = {"function": {"name": "search_outfits", "arguments": "{"}}
+
+    def reply(self, url, *, headers, json):
+        sent.append(json)
+        message = {"content": "", "tool_calls": [broken, call]}
+        return httpx.Response(
+            200, json={"choices": [{"message": message}]}, request=httpx.Request("POST", url)
+        )
+
+    monkeypatch.setattr(httpx.Client, "post", reply)
+    config = RemoteStylistConfig(provider="openai", model="m", api_base=base)
+    text = make_remote_generate_fn(config)(None, None, [{"role": "user", "content": "hi"}])
+    assert text == (
+        '<tool_call>{"name": "search_outfits", "arguments": {"occasion": "office"}}</tool_call>'
+    )
+    assert ("tools" in sent[0]) is declared

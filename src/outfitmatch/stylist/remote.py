@@ -9,13 +9,17 @@ OutfitGraph Knowledge Base.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 import httpx
+
+from outfitmatch.stylist.tools import SEARCH_OUTFITS_TOOL
 
 logger = logging.getLogger(__name__)
 
@@ -185,6 +189,10 @@ def _call_openai_compatible(
         "temperature": temperature,
         "max_tokens": max_new_tokens,
     }
+    if urlsplit(config.api_base).hostname in {"localhost", "127.0.0.1", "::1"}:
+        # Ollama removes a <tool_call> block from the text and, unless the tool is declared,
+        # drops it, which leaves an empty answer.
+        payload["tools"] = [SEARCH_OUTFITS_TOOL]
     with httpx.Client(timeout=config.timeout_s) as client:
         resp = client.post(url, headers=headers, json=payload)
         resp.raise_for_status()
@@ -197,9 +205,30 @@ def _call_openai_compatible(
     content = message.get("content")
     if isinstance(content, list):
         content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
-    if not isinstance(content, str) or not content.strip():
+    text = "\n".join(
+        filter(None, [content if isinstance(content, str) else "", _tool_text(message)])
+    )
+    if not text.strip():
         raise RuntimeError("Remote LLM returned empty content")
-    return content.strip()
+    return text.strip()
+
+
+def _tool_text(message: dict[str, Any]) -> str:
+    """Tool calls the server split off, written the way the rest of the stylist reads them."""
+    blocks = []
+    for call in message.get("tool_calls") or []:
+        function = call.get("function") or {}
+        arguments = function.get("arguments") or {}
+        if isinstance(arguments, str):
+            try:
+                arguments = json.loads(arguments)
+            except ValueError:
+                continue
+        payload = json.dumps(
+            {"name": function.get("name"), "arguments": arguments}, ensure_ascii=False
+        )
+        blocks.append(f"<tool_call>{payload}</tool_call>")
+    return "\n".join(blocks)
 
 
 def _call_gemini(

@@ -2,15 +2,29 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 # These mirror vocab.py (checked by tests).
 Gender = Literal["men", "women", "unisex", "kid"]
 ItemCategory = Literal["top", "bottom", "dress", "outerwear", "shoes", "bag", "accessory"]
 Formality = Literal["athletic", "casual", "smart_casual", "formal"]
 Warmth = Literal["light", "medium", "warm"]
+Weather = Literal["hot", "mild", "cool", "cold", "rainy"]
+WardrobeContext = Literal[
+    "office",
+    "interview",
+    "school",
+    "date",
+    "cafe_hangout",
+    "party",
+    "wedding",
+    "travel",
+    "home_casual",
+    "workout",
+]
+ItemName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
 class ChatRequest(BaseModel):
@@ -48,6 +62,46 @@ class PhotoTagsDTO(BaseModel):
 
     category: ItemCategory | None
     formality: Formality | None
+
+
+class AdvicePieceDTO(BaseModel):
+    """One closet item, without its photo."""
+
+    name: ItemName
+    category: ItemCategory
+    formality: Formality
+    warmth: Warmth
+
+
+class LookAdviceRequest(BaseModel):
+    """POST /api/wardrobe/advice: what works in an outfit and what to change."""
+
+    kind: Literal["look"]
+    language: Literal["vi", "en"] = "vi"
+    pieces: list[AdvicePieceDTO] = Field(min_length=1, max_length=12)
+    context: WardrobeContext | None = None
+    weather: Weather | None = None
+
+
+class BuyAdviceRequest(BaseModel):
+    """POST /api/wardrobe/advice: the reasons behind a buying verdict the website worked out."""
+
+    kind: Literal["buy"]
+    language: Literal["vi", "en"] = "vi"
+    piece: AdvicePieceDTO
+    verdict: Literal["buy", "consider", "skip"]
+    outfits: int = Field(ge=0, le=1_000_000)
+    alike: list[ItemName] = Field(default_factory=list, max_length=5)
+    opens: list[WardrobeContext] = Field(default_factory=list, max_length=10)
+
+
+AdviceRequest = LookAdviceRequest | BuyAdviceRequest
+
+
+class AdviceStatusDTO(BaseModel):
+    """GET /api/wardrobe/advice."""
+
+    available: bool
 
 
 class ItemCardDTO(BaseModel):

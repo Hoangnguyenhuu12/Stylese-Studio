@@ -251,7 +251,25 @@ Tests: `tests/test_vision_eval.py`. Commit: `8d77174`
 
 On the outfits page a sentence such as "Tối mai đi đám cưới, trời se lạnh" sets the occasion, the weather, layers and any closet item named in full. The filters show what was understood and can be changed. It works from word lists on the device (`web/src/lib/wardrobe/situation.ts`), in Vietnamese with or without accents and in English; nothing is sent. When a sentence names two occasions, the first one counts. Wishes such as "kín đáo" are not understood. Tests: `situation.test.ts`. Commit: `51ecedc`
 
-The plan form uses the same reading for a whole schedule (`web/src/lib/wardrobe/schedule.ts`): "Thứ 2 đến thứ 6 đi làm, thứ 7 đi đám cưới" fills in each day. It knows weekdays, ranges, today and tomorrow, the weekend, dates such as 2/1, "ngày 2" (second day of a trip, a date at home) and a number of days up to 14. A day whose text it cannot read keeps the usual guess. Tests: `schedule.test.ts`. Commit: pending
+The plan form uses the same reading for a whole schedule (`web/src/lib/wardrobe/schedule.ts`): "Thứ 2 đến thứ 6 đi làm, thứ 7 đi đám cưới" fills in each day. It knows weekdays, ranges, today and tomorrow, the weekend, dates such as 2/1, "ngày 2" (second day of a trip, a date at home) and a number of days up to 14. A day whose text it cannot read keeps the usual guess. Tests: `schedule.test.ts`. Commit: `4f379ff`
+
+---
+
+## local-ai — AI on Your Own Computer
+
+AI features run on the user's computer and only while they have it switched on. No paid AI service is called. With the AI off, the buttons are not shown and everything else works as before, which is also the case on the public website.
+
+**Switch on:** double-click `start-ai.cmd`, or run `.venv/Scripts/python.exe scripts/serve_local_ai.py`. It starts Ollama, the API and the website, all reachable from this computer only. **Ctrl+C** stops what it started and frees the memory. It needs Ollama and `qwen3-vl:8b-instruct-q4_K_M` (models are kept in `D:/Models/ollama` unless `OLLAMA_MODELS` says otherwise).
+
+- **"AI nhận xét"** on an outfit card says what works or what to change for the occasion and the weather.
+- **"AI giải thích thêm"** under an item to buy explains the verdict. The verdict itself (worth buying, think it over, not needed yet) comes from `verdictOf` in `web/src/lib/wardrobe/worth.ts` and is shown with the AI off too.
+- **Chat** uses the same model.
+
+Rules decide and the model only words the result: left alone, it recommended a third similar polo and called a thick sweater cool in hot weather. `find_problems` in `stylist/advice.py` finds what is too warm, too thin, too casual or too dressy. The text can still be wrong, and the page says so.
+
+- API: `GET` and `POST /api/wardrobe/advice` (SSE: `text`, then `done` or `error`). Only names, types, formality and warmth are sent, never photos. An address on another computer is refused, and the start script empties every paid key for its run.
+- Speed on a laptop with an RTX 3050 (4 GB): first words after about 1 s, a whole review in 7-14 s, plus about 12 s to load the model the first time. A chat answer that searches for outfits took 98 s.
+- Tests: `tests/test_advice.py`, `tests/test_serve_local_ai.py`, `web/src/lib/local-ai.test.ts`. Commit: pending
 
 ---
 

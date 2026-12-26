@@ -47,6 +47,10 @@ bench-rl:
 serve:
 	.venv/Scripts/python.exe scripts/serve.py
 
+# Website + API + AI on this computer; Ctrl+C stops all.
+serve-ai:
+	.venv/Scripts/python.exe scripts/serve_local_ai.py
+
 serve-dev:
 	.venv/Scripts/python.exe scripts/serve.py --reload --port 8001
 

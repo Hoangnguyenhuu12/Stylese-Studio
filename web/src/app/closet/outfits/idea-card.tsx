@@ -3,12 +3,12 @@ import { useState } from "react";
 import type { PhotoRef } from "@/lib/closet";
 import { explainLook } from "@/lib/wardrobe/explain";
 import type { Idea } from "@/lib/wardrobe/ideas";
-import type { Piece, Slots } from "@/lib/wardrobe/types";
+import type { MatchRequest, Piece, Slots } from "@/lib/wardrobe/types";
 import type { Language } from "./labels";
 import { LookCard } from "./look-card";
 import type { HiddenNow } from "./undo-hide";
 
-type Props = { idea: Idea; pieces: Piece[]; photos: Map<string, PhotoRef>; language: Language; onEdit: (slots: Slots) => void; onHidden: (look: HiddenNow) => void };
+type Props = { idea: Idea; pieces: Piece[]; photos: Map<string, PhotoRef>; language: Language; onEdit: (slots: Slots) => void; onHidden: (look: HiddenNow) => void; setting: Pick<MatchRequest, "context" | "weather"> };
 
 /** One idea. A button goes through the look-alike pieces that would do just as well. */
 export function IdeaCard({ idea: { looks }, language, onEdit, ...card }: Props) {

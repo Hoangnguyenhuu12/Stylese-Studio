@@ -1,16 +1,33 @@
-"""/api/wardrobe/tag — read one clothing photo for the closet form.
+"""/api/wardrobe — photo reading (``/tag``) and written advice (``/advice``) for the closet.
 
-The website sends a photo only after the user agrees. It is not stored and not logged.
+The website sends a photo only after the user agrees. Photos and closet items are not stored and
+not logged.
 """
 
 from __future__ import annotations
 
+import json
 import logging
+from collections.abc import AsyncIterator
+from contextlib import aclosing
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
-from outfitmatch.server.schemas import PhotoTagsDTO, PhotoTagStatusDTO
+from outfitmatch.server.schemas import (
+    AdviceRequest,
+    AdviceStatusDTO,
+    PhotoTagsDTO,
+    PhotoTagStatusDTO,
+)
+from outfitmatch.stylist.advice import (
+    LocalAiUnavailableError,
+    is_ready,
+    resolve_local_ai,
+    stream_advice,
+)
 from outfitmatch.stylist.vision import (
     MAX_PHOTO_BYTES,
     CallLimit,
@@ -70,3 +87,33 @@ async def tag(request: Request) -> PhotoTagsDTO:
         logger.warning("Photo reading failed: %s", error)
         raise HTTPException(status_code=502, detail="The model did not answer") from None
     return PhotoTagsDTO.model_validate(tags)
+
+
+@router.get("/advice")
+async def advice_status() -> AdviceStatusDTO:
+    """Whether a model on this computer is switched on."""
+    config = resolve_local_ai()
+    return AdviceStatusDTO(available=config is not None and await is_ready(config))
+
+
+@router.post("/advice")
+async def advice(
+    request: Annotated[AdviceRequest, Body(discriminator="kind")],
+) -> StreamingResponse:
+    """Stream a few sentences: ``text`` events, then ``done``, or ``error`` if the model stops."""
+    config = resolve_local_ai()
+    if config is None or not await is_ready(config):
+        raise HTTPException(status_code=503, detail="The local model is off")
+
+    async def events() -> AsyncIterator[str]:
+        try:
+            async with aclosing(stream_advice(config, request)) as parts:
+                async for text in parts:
+                    yield f"event: text\ndata: {json.dumps(text, ensure_ascii=False)}\n\n"
+        except LocalAiUnavailableError as error:
+            logger.warning("Local advice failed: %s", error)
+            yield 'event: error\ndata: "The model stopped"\n\n'
+            return
+        yield "event: done\ndata: {}\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream")

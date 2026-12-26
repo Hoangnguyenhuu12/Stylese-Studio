@@ -800,6 +800,11 @@ html[data-theme="dark"] .pair-grid { --page:#121212; }
 .wish-text h3 + p { margin-top:-10px; }
 .wish-text .wish-worth { color:var(--ink); font-size:16px; line-height:1.5; }
 .wish-text .look-actions { margin-top:0; }
+.ai-advice { display:grid; gap:8px; justify-items:start; margin-top:10px; }
+.ai-advice p { color:var(--ink); line-height:1.6; overflow-wrap:anywhere; }
+.ai-advice .ai-note { color:var(--muted); font-size:13px; }
+.ai-advice .ai-note:empty { display:none; }
+.wish-text .ai-advice { margin-top:0; }
 .wish-text .wish-same { margin:-2px 0 10px; }
 .wish-alike,.wish-looks { display:grid; gap:12px; padding:0; list-style:none; font-size:12px; line-height:1.4; }
 .wish-alike { grid-template-columns:repeat(auto-fill,84px); }

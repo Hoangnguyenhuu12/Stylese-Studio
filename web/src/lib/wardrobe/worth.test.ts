@@ -3,7 +3,7 @@ import type { ClosetCategory } from "../closet-db";
 import { toPiece } from "./attributes";
 import { CANDIDATES, candidatePiece, pieceFromName, suggestPieces } from "./gaps";
 import { slotPieces } from "./slots";
-import { twins, worthReader } from "./worth";
+import { twins, verdictOf, worthReader } from "./worth";
 
 let next = 0;
 const make = (name: string, category: ClosetCategory) => toPiece({ id: `p${next++}`, name, category, color: "", createdAt: "", order: 0 });
@@ -28,6 +28,22 @@ describe("what a new piece adds", () => {
   it("adds nothing for accessories or a piece that completes no outfit", () => {
     expect(worthReader(closet)(make("Túi be", "accessory")).strong).toBe(0);
     expect(worthReader([])(make("Áo thun trắng", "top"))).toMatchObject({ outfits: 0, strong: 0, looks: [] });
+  });
+});
+
+describe("whether to buy", () => {
+  const verdict = (name: string, category: ClosetCategory) => { const piece = make(name, category); return verdictOf(piece, worthReader(closet)(piece), twins(piece, closet).length); };
+  it("weighs new outfits against look-alikes", () => {
+    expect(verdict("Quần kaki be", "bottom")).toBe("buy");
+    expect(verdict("Áo phông trắng", "top")).not.toBe("buy");
+    expect(verdict("Túi be", "accessory")).toBe("consider");
+  });
+  it("sees no need for shoes that add nothing, or for a second one that suits nothing", () => {
+    const none = { outfits: 3, strong: 0, looks: [], opens: [] };
+    expect(verdictOf(make("Giày sneaker đen", "shoes"), none, 0)).toBe("skip");
+    expect(verdictOf(make("Áo thun trắng", "top"), none, 1)).toBe("skip");
+    expect(verdictOf(make("Áo thun trắng", "top"), none, 0)).toBe("consider");
+    expect(verdictOf(make("Áo sơ mi trắng", "top"), { ...none, opens: ["office"] }, 0)).toBe("buy");
   });
 });
 

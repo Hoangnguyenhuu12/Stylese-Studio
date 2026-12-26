@@ -67,7 +67,7 @@ export function TodayLook({ language }: { language: Language }) {
         </>}</div>
       {showWorn && <LookCard slots={worn.slots} pieces={pieces} photos={photos} language={language} missing={worn.missing} onEdit={() => setEditing(worn.slots)} />}
       {!showWorn && planned && <LookCard slots={planned.slots} pieces={pieces} photos={photos} language={language} missing={planned.missing} tag={`${vi ? "Theo kế hoạch" : "From your plan"}: ${planned.plan.name}`} onEdit={() => setEditing(planned.slots)} />}
-      {idea && !planned && <IdeaCard key={idea.key} idea={idea} pieces={pieces} photos={photos} language={language} onEdit={setEditing} onHidden={setJustHidden} />}
+      {idea && !planned && <IdeaCard key={idea.key} setting={{ context, weather }} idea={idea} pieces={pieces} photos={photos} language={language} onEdit={setEditing} onHidden={setJustHidden} />}
     </div>
     <UndoHide hidden={justHidden} language={language} onDone={() => setJustHidden(null)} />
     {editing && <LookEditor initial={editing} pieces={pieces} photos={photos} context={context} weather={weather} language={language} onClose={() => setEditing(null)} />}

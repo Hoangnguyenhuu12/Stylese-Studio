@@ -59,6 +59,16 @@ export function worthReader(owned: Piece[]): (piece: Piece) => Worth {
   };
 }
 
+export type Verdict = "buy" | "consider" | "skip";
+/** Whether a piece is worth buying, given how many owned pieces do the same job. */
+export function verdictOf(piece: Piece, { strong, opens }: Worth, alike: number): Verdict {
+  if (opens.length && !alike) return "buy";
+  if (piece.category === "accessory") return alike ? "skip" : "consider";
+  // For shoes, no strong outfit means the pairs owned already do as well.
+  if (!strong && (alike || piece.category === "shoes")) return "skip";
+  return strong && !alike ? "buy" : "consider";
+}
+
 /** Kinds of clothes that do a different job even in the same color. */
 const SORTS = [/\b(jeans?|denim|bò)\b/, /\b(váy|skirt)\b/, /\b(sơ mi|shirt|blouse|kiểu)\b/, /\b(polo)\b/, /\b(thun|phông|tee|t-shirt)\b/, /\b(len|sweater|knit)\b/, /\b(boots?|bốt)\b/, /\b(sandals?|dép)\b/, /\b(sneakers?|thể thao)\b/, /\b(giày tây|loafers?|giày lười|oxford|cao gót|heels?)\b/, /\b(blazer|vest|suit)\b/, /\b(hoodie|nỉ)\b/];
 const words = (name: string) => ` ${name.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}-]+/gu, " ").trim()} `;

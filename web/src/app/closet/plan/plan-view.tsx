@@ -64,7 +64,7 @@ export function PlanView({ plan, language, onRemove }: { plan: Plan; language: L
       const label = `${date(addDays(plan.startDate, index), { weekday: "long", day: "numeric", month: "numeric" })} · ${CONTEXT_LABELS[day.context][language]}`;
       const button = <><button type="button" className="look-swap" onClick={() => swap(index)} aria-label={`${vi ? "Bộ khác" : "Another outfit"}: ${label}`}>{vi ? "Bộ khác" : "Another outfit"}</button>{stuck === index && <p role="status">{vi ? "Không còn bộ nào khác cho ngày này." : "There is no other outfit for this day."}</p>}</>;
       return <li key={index}>{isWhole(slots) || missing > 0
-        ? <LookCard slots={slots} missing={missing} pieces={pieces} photos={photos} language={language} tag={label} swap={button} onEdit={() => setEditing({ index, slots })} />
+        ? <LookCard slots={slots} missing={missing} pieces={pieces} photos={photos} language={language} tag={label} swap={button} setting={{ context: day.context, weather }} onEdit={() => setEditing({ index, slots })} />
         : <article className="outfit-card glass-panel"><div className="outfit-text plan-empty"><p className="outfit-tag">{label}</p><h3>{vi ? "Chưa có bộ nào hợp" : "No outfit fits"}</h3><p>{vi ? "Thêm đồ vào tủ hoặc bỏ đánh dấu giặt, rồi thử lại." : "Add clothes or take some out of the wash, then try again."}</p>{button}</div></article>}</li>;
     })}</ol>
     {kind === "trip" && <section className="packing" aria-labelledby="packing-heading">

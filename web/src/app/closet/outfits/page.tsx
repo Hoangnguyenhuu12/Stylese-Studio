@@ -110,7 +110,7 @@ export default function OutfitsPage() {
     {(gap ? [0] : [0, 1, 2]).map((tier) => {
       const { title, note } = gap ? CLOSEST : TIERS[tier];
       const shown = ideas.slice(0, limit).filter((idea) => gap || idea.tier === tier);
-      return shown.length > 0 && <div className="outfit-tier" key={tier}><h2>{title[language]}</h2><p>{note[language]}</p><ul className="outfit-grid">{shown.map((idea) => <li key={idea.key}><IdeaCard {...card} idea={idea} onEdit={setEditing} onHidden={setJustHidden} /></li>)}</ul></div>;
+      return shown.length > 0 && <div className="outfit-tier" key={tier}><h2>{title[language]}</h2><p>{note[language]}</p><ul className="outfit-grid">{shown.map((idea) => <li key={idea.key}><IdeaCard {...card} setting={{ context, weather }} idea={idea} onEdit={setEditing} onHidden={setJustHidden} /></li>)}</ul></div>;
     })}
     {ideas.length > limit && <button type="button" className="glass-button outfit-more" onClick={() => setLimit(limit + PAGE_SIZE)}>{vi ? `Xem thêm (còn ${ideas.length - limit})` : `Show more (${ideas.length - limit} left)`}</button>}
     </>}

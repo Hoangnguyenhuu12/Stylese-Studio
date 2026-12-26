@@ -382,8 +382,8 @@ bấm "Tôi đã mua" thì số bộ tăng tương ứng. Có test từ đầu �
 | 4.1 (máy chủ ✅) | `stylist/vision.py`, giới hạn dung lượng và số lần gọi, hộp xin đồng ý gửi ảnh | Tắt nút, nói lý do |
 | 4.2 (máy chủ ✅, tạm dừng giao diện) | `POST /api/wardrobe/tag`: đọc ảnh, điền thông tin, người dùng duyệt lại | Nhập tay |
 | 4.3 ✅ (không dùng AI) | Mô tả tình huống → chọn dịp, thời tiết rồi dùng bộ ghép ở GĐ 2. Đọc câu ngay trên máy, không gửi gì đi | Người dùng tự chọn |
-| 4.4 | Nhận xét thẳng về một bộ, trả dần từng chữ qua SSE sẵn có | Dùng câu lý do theo luật |
-| 4.5 | "Có nên mua?": đưa số của 3.1 cho AI → mua / cân nhắc / bỏ qua | Vẫn hiện số liệu |
+| 4.4 ✅ (AI trên máy) | Nhận xét thẳng về một bộ, trả dần từng chữ qua SSE sẵn có | Dùng câu lý do theo luật |
+| 4.5 ✅ (AI trên máy) | "Có nên mua?": luật kết luận mua / cân nhắc / bỏ qua từ số của 3.1, AI chỉ giải thích | Vẫn hiện số liệu |
 
 - AI chỉ nhận mã tạm (`p1`…); máy chủ kiểm tra mã và cấu trúc bộ rồi mới trả về.
 - Chỉ gửi ảnh khi người dùng bấm đồng ý; máy chủ không lưu ảnh, không ghi ảnh vào log.
@@ -393,6 +393,8 @@ bấm "Tôi đã mua" thì số bộ tăng tương ứng. Có test từ đầu �
 
 **Đo ngày 2026-12-26 (98 ảnh, Qwen3-VL 8B gốc, chưa LoRA):** loại món 85,7% (91,8% khi gộp túi vào phụ kiện như trong tủ đồ), độ trang trọng 66,3%.
 Chưa đạt, nên hộp xin đồng ý và nút đọc ảnh ở 4.1, 4.2 chờ mô hình tốt hơn. Chi tiết: `docs/feature.md`.
+
+**Chốt ngày 2026-12-26:** AI chỉ chạy trên máy người dùng khi họ bật máy chủ, không dùng dịch vụ trả tiền.
 
 **Xong khi:** trên khoảng 100 ảnh đã gắn nhãn tay, đúng loại món ≥ 90% và đúng độ trang trọng ≥ 75%
 (mục tiêu đề xuất, chỉnh sau lần đo đầu); không có mã món lạ nào tới giao diện; tắt khóa AI mọi trang vẫn chạy.

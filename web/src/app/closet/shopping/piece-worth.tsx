@@ -1,13 +1,17 @@
 "use client";
 import { useMemo } from "react";
 import { explainLook } from "@/lib/wardrobe/explain";
+import { advicePiece } from "@/lib/local-ai";
 import type { Piece } from "@/lib/wardrobe/types";
-import { twins, worthReader, type Worth } from "@/lib/wardrobe/worth";
+import { twins, verdictOf, worthReader, type Verdict, type Worth } from "@/lib/wardrobe/worth";
+import { AiAdvice } from "../../components/ai-advice";
 import { ClosetImage } from "../closet-image";
 import { useClosetPieces } from "../closet-shell";
-import { CONTEXT_LABELS, type Language } from "../outfits/labels";
+import { CONTEXT_LABELS, type Label, type Language } from "../outfits/labels";
 import { LookBoard } from "../outfits/look-board";
 import { PieceGlyph } from "../outfits/piece-glyph";
+
+const VERDICT_LABELS: Record<Verdict, Label> = { buy: { vi: "Đáng mua", en: "Worth buying" }, consider: { vi: "Nên cân nhắc", en: "Think it over" }, skip: { vi: "Chưa cần mua", en: "Not needed yet" } };
 
 /** In words, what a piece adds. The counts come from the matching rules, so they are estimates. */
 function worthText(piece: Piece, { outfits, strong }: Worth, vi: boolean): string {
@@ -23,10 +27,12 @@ export function PieceWorth({ piece, language }: { piece: Piece; language: Langua
   const { pieces, photos } = useClosetPieces();
   const worth = useMemo(() => worthReader(pieces)(piece), [pieces, piece]);
   const alike = useMemo(() => twins(piece, pieces), [pieces, piece]);
+  const verdict = verdictOf(piece, worth, alike.length);
   const tile = (other: Piece) => <span className="look-tile"><ClosetImage {...photos.get(other.id)} alt="" fallback={<PieceGlyph piece={other} />} /></span>;
 
   return <>
-    <p className="wish-worth">{worthText(piece, worth, vi)}{worth.opens.length > 0 && ` ${vi ? "Giúp bạn có đồ hợp cho" : "It gives you something to wear for"}: ${worth.opens.map((context) => CONTEXT_LABELS[context][language].toLocaleLowerCase()).join(", ")}.`}</p>
+    <p className="wish-worth"><strong>{VERDICT_LABELS[verdict][language]}.</strong> {worthText(piece, worth, vi)}{worth.opens.length > 0 && ` ${vi ? "Giúp bạn có đồ hợp cho" : "It gives you something to wear for"}: ${worth.opens.map((context) => CONTEXT_LABELS[context][language].toLocaleLowerCase()).join(", ")}.`}</p>
+    <AiAdvice label={vi ? "AI giải thích thêm" : "Let the AI explain"} about={piece.name} request={{ kind: "buy", language, piece: advicePiece(piece), verdict, outfits: worth.outfits, alike: alike.slice(0, 5).map((other) => advicePiece(other).name), opens: worth.opens }} />
     {alike.length > 0 ? <div><h4>{vi ? "Gần giống đồ bạn đã có" : "Close to what you own"}</h4>{worth.strong > 0 && <p className="wish-same">{vi ? "Nhiều bộ ở trên sẽ giống những bộ bạn mặc được với món này rồi." : "Many of those outfits would look like ones you can already wear with this."}</p>}<ul className="wish-alike">{alike.slice(0, 5).map((other) => <li key={other.id}>{tile(other)}<span>{other.name}</span></li>)}</ul></div>
       : <p>{vi ? "Trong tủ chưa có món nào thay được món này." : "Nothing you own does the same job."}</p>}
     {worth.looks.length > 0 && <div><h4>{vi ? "Bạn sẽ mặc cùng" : "What you would wear it with"}</h4><ul className="wish-looks">{worth.looks.map((slots) => { const { title } = explainLook(slots, language); return <li key={title}><LookBoard slots={slots} photos={photos} /><span>{title}</span></li>; })}</ul></div>}

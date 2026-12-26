@@ -51,6 +51,10 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). On Windows PowerShell, use `npm.cmd` if `npm` is blocked.
 
+### With AI on your own computer (Windows)
+
+After the setup below, double-click `start-ai.cmd`. It starts the website, the API and a Qwen3-VL model in [Ollama](https://ollama.com); press Ctrl+C to switch all of it off. No paid AI service is used. The AI buttons are only shown while it runs. See `local-ai` in [`docs/feature.md`](docs/feature.md).
+
 ### With the AI stylist and catalog
 
 You also need Python 3.13, [uv](https://docs.astral.sh/uv/), and access to the gated dataset `Nhat-Quang/VN_Fashion_data`. From the repository root:
