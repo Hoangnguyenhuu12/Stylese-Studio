@@ -243,13 +243,15 @@ Tests: `tests/test_vision_eval.py`. Commit: `8d77174`
 - Off unless `VISION_MODEL` and `VISION_API_BASE` are set (see `.env.example`). The chat provider's settings are never used, so photos cannot reach a provider chosen for text.
 - Photos are re-encoded to at most 768 px, which drops hidden data such as location. They are not stored or logged.
 - Limits: 4 MB, 40 megapixels, JPEG/PNG/WebP, 10 photos a minute and 300 a day per server process (several processes each have their own count).
-- Code: `stylist/vision.py` (shared with the evaluation, so what is measured is what runs), `server/routes/wardrobe.py`. Tests: `tests/test_vision.py`. Commit: pending
+- Code: `stylist/vision.py` (shared with the evaluation, so what is measured is what runs), `server/routes/wardrobe.py`. Tests: `tests/test_vision.py`. Commit: `39d99f4`
 
 ---
 
 ## outfit-situation — Describe Where You Are Going
 
-On the outfits page a sentence such as "Tối mai đi đám cưới, trời se lạnh" sets the occasion, the weather, layers and any closet item named in full. The filters show what was understood and can be changed. It works from word lists on the device (`web/src/lib/wardrobe/situation.ts`), in Vietnamese with or without accents and in English; nothing is sent. When a sentence names two occasions, the first one counts. Wishes such as "kín đáo" are not understood. Tests: `situation.test.ts`. Commit: pending
+On the outfits page a sentence such as "Tối mai đi đám cưới, trời se lạnh" sets the occasion, the weather, layers and any closet item named in full. The filters show what was understood and can be changed. It works from word lists on the device (`web/src/lib/wardrobe/situation.ts`), in Vietnamese with or without accents and in English; nothing is sent. When a sentence names two occasions, the first one counts. Wishes such as "kín đáo" are not understood. Tests: `situation.test.ts`. Commit: `51ecedc`
+
+The plan form uses the same reading for a whole schedule (`web/src/lib/wardrobe/schedule.ts`): "Thứ 2 đến thứ 6 đi làm, thứ 7 đi đám cưới" fills in each day. It knows weekdays, ranges, today and tomorrow, the weekend, dates such as 2/1, "ngày 2" (second day of a trip, a date at home) and a number of days up to 14. A day whose text it cannot read keeps the usual guess. Tests: `schedule.test.ts`. Commit: pending
 
 ---
 

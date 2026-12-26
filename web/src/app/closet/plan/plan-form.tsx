@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { savePlan, type Plan } from "@/lib/closet";
 import { addDays, guessContexts, MAX_DAYS, planDays } from "@/lib/wardrobe/planner";
+import { readSchedule } from "@/lib/wardrobe/schedule";
 import { CONTEXTS, WEATHERS, type WardrobeContext, type Weather } from "@/lib/wardrobe/types";
 import { localDate, recentWear } from "@/lib/wardrobe/wear";
 import { useClosetPieces } from "../closet-shell";
@@ -22,10 +23,28 @@ export function PlanForm({ language, onSaved, onCancel }: Props) {
   const [laundry, setLaundry] = useState(false);
   /** Days the user set by hand; the others follow the guess. */
   const [chosen, setChosen] = useState<Record<number, WardrobeContext>>({});
+  const [story, setStory] = useState("");
+  const [heard, setHeard] = useState("");
   const [error, setError] = useState("");
   const start = /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? startDate : localDate();
   const contexts = guessContexts(kind, start, count).map((guess, index) => chosen[index] ?? guess);
   const dayLabel = (index: number) => new Date(`${addDays(start, index)}T00:00:00`).toLocaleDateString(vi ? "vi-VN" : "en-US", { weekday: "long", day: "numeric", month: "numeric" });
+
+  function readStory() {
+    const found = readSchedule(story, { kind, start, today: localDate(), count });
+    const named = Object.keys(found.days).length;
+    const parts = [
+      named > 0 && (vi ? `việc cho ${named} ngày` : `${named} ${named === 1 ? "day" : "days"}`),
+      found.count && found.count !== count && (vi ? `kế hoạch dài ${found.count} ngày` : `plan of ${found.count} ${found.count === 1 ? "day" : "days"}`),
+      found.weather && `${vi ? "thời tiết" : "weather"}: ${WEATHER_LABELS[found.weather][language]}`,
+    ].filter(Boolean);
+    if (found.count) setCount(found.count);
+    if (found.weather) setWeather(found.weather);
+    setChosen({ ...chosen, ...found.days });
+    setHeard(parts.length
+      ? (vi ? `Đã điền ${parts.join(", ")}. Bạn xem lại các ô nhé.` : `Filled in: ${parts.join(", ")}. Please check the fields.`)
+      : (vi ? "Chưa đọc ra ngày và việc nào. Thử viết như “thứ 2 đi làm, thứ 7 đi đám cưới”." : "No days found. Try something like “Monday office, Saturday wedding”."));
+  }
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -51,6 +70,11 @@ export function PlanForm({ language, onSaved, onCancel }: Props) {
       <label>{vi ? "Số ngày" : "Number of days"}<select className="form-input" value={count} onChange={(e) => setCount(Number(e.target.value))}>{Array.from({ length: MAX_DAYS }, (_, index) => <option key={index} value={index + 1}>{index + 1}</option>)}</select></label>
       <LabelSelect label={vi ? "Thời tiết" : "Weather"} value={weather} values={WEATHERS} labels={WEATHER_LABELS} language={language} onChange={setWeather} />
       <label className="check-label"><input type="checkbox" checked={laundry} onChange={(e) => setLaundry(e.target.checked)} />{vi ? "Giặt được đồ trong những ngày này" : "I can do laundry in between"}</label>
+    </div>
+    <div className="situation-box">
+      <label htmlFor="plan-story">{vi ? "Kể lịch của bạn (tùy chọn)" : "Describe your days (optional)"}</label>
+      <div><input id="plan-story" className="form-input" value={story} maxLength={400} onChange={(e) => setStory(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); if (story.trim()) readStory(); } }} placeholder={vi ? "Ví dụ: Thứ 2 đến thứ 6 đi làm, thứ 7 đi đám cưới" : "e.g. Monday to Friday office, Saturday wedding"} /><button type="button" className="glass-button" disabled={!story.trim()} onClick={readStory}>{vi ? "Điền giúp tôi" : "Fill in the days"}</button></div>
+      <p role="status">{heard}</p>
     </div>
     <fieldset className="plan-days"><legend>{vi ? "Mỗi ngày bạn làm gì?" : "What is each day for?"}</legend>
       {contexts.map((context, index) => <LabelSelect key={index} label={dayLabel(index)} value={context} values={CONTEXTS} labels={CONTEXT_LABELS} language={language} onChange={(value) => setChosen({ ...chosen, [index]: value })} />)}

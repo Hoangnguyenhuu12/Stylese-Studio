@@ -404,7 +404,7 @@ Chưa đạt, nên hộp xin đồng ý và nút đọc ảnh ở 4.1, 4.2 chờ
 | 5.1 ✅ | Thuật toán chọn bộ cho 1–14 ngày. Chuyến đi: ít món nhất. Ở nhà: ít lặp nhất. Có tùy chọn giặt đồ |
 | 5.2 ✅ | Tab Kế hoạch: tạo, đổi từng ngày, danh sách xếp vali có đánh dấu |
 | 5.3 ✅ | Món còn thiếu chuyển sang tab Cần mua |
-| 5.4 | AI đọc mô tả lịch trình (cần GĐ 4); không có AI thì người dùng chọn dịp cho từng ngày |
+| 5.4 ✅ (không dùng AI) | Đọc mô tả lịch trình ngay trên máy; câu nào không đọc được thì người dùng chọn dịp cho từng ngày |
 
 Thời tiết để người dùng chọn tay ở bản đầu. API dự báo để sau, vì phải gửi địa điểm ra ngoài.
 
