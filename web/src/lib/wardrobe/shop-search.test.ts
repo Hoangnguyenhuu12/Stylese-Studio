@@ -7,10 +7,10 @@ const named = (name: string) => pieceFromName("x", name)!;
 describe("what is sent", () => {
   it("describes the piece without its name", () => {
     const query = shopQuery(candidatePiece(CANDIDATES.find(({ id }) => id === "white-sneakers")!), { gender: "men", priceMax: 800_000 });
-    expect(JSON.parse(JSON.stringify(query))).toEqual({ category: "shoes", color_hex: "#f7f7f5", formality: "casual", sandal: false, gender: "men", price_max: 800_000, limit: 6 });
+    expect(JSON.parse(JSON.stringify(query))).toEqual({ category: "shoes", color_hex: "#f7f7f5", formality: "casual", sandal: false, kind: "sneakers", gender: "men", price_max: 800_000, limit: 6 });
   });
   it("only holds fields the server accepts, for every suggestion", () => {
-    const known = ["category", "color_hex", "formality", "warmth", "wearable_open", "short", "skirt", "sandal", "gender", "price_max", "height_cm", "weight_kg", "limit"];
+    const known = ["category", "color_hex", "formality", "warmth", "wearable_open", "short", "skirt", "sandal", "kind", "gender", "price_max", "height_cm", "weight_kg", "limit"];
     for (const candidate of CANDIDATES) {
       const text = JSON.stringify(shopQuery(candidatePiece(candidate), {}));
       expect(Object.keys(JSON.parse(text)).filter((key) => !known.includes(key))).toEqual([]);
@@ -21,6 +21,12 @@ describe("what is sent", () => {
     expect(shopQuery(named("Chân váy be"), {})).toMatchObject({ category: "bottom", skirt: true, short: false });
     expect(shopQuery(named("Quần short đen"), {})).toMatchObject({ skirt: false, short: true });
     expect(shopQuery(named("Sandal nâu"), {})).toMatchObject({ category: "shoes", sandal: true });
+  });
+  it("tells blazers from sweaters and loafers from heels", () => {
+    const kind = (name: string) => shopQuery(named(name), {}).kind;
+    expect(["Blazer xanh navy", "Áo khoác cardigan", "Áo khoác đen"].map(kind)).toEqual(["blazer", "knitwear", "jacket"]);
+    expect(["Giày lười nâu", "Giày cao gót đen", "Giày Moca"].map(kind)).toEqual(["loafers", "heels", "loafers"]);
+    expect([kind("Giày trắng"), kind("Áo thun trắng")]).toEqual([undefined, undefined]);
   });
   it("leaves out a color the name does not give", () => {
     expect(shopQuery(named("Quần tây"), {}).color_hex).toBeUndefined();

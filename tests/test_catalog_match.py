@@ -174,8 +174,9 @@ def test_endpoint_suggests_a_size_that_is_in_stock(client):
 
 @pytest.mark.parametrize(
     "extra",
-    [{"name": "Áo của tôi"}, {"photo": "data:"}, {"color_hex": "red"}, {"category": "hat"},
-     {"price_max": -1}, {"limit": 1000}, {"warmth": "hot"}],
+    [{"name": "Áo của tôi"}, {"kind": "Áo của tôi"}, {"photo": "data:"},
+     {"color_hex": "red"}, {"category": "hat"}, {"price_max": -1},
+     {"limit": 1000}, {"warmth": "hot"}],
 )  # fmt: skip
 def test_endpoint_refuses_anything_else(client, extra):
     assert client.post("/api/catalog/match", json={"category": "top", **extra}).status_code == 422
@@ -228,3 +229,22 @@ def test_wear_sized_by_age_is_not_offered_to_adults(items):
     polo.store["available_sizes"] = polo.store["sizes_in_stock"] = ["4-5", "8-9"]
     found = match_catalog(items, PieceQuery("top", gender="men")).matches
     assert [match.item.item_id for match in found] == ["shirt"]
+
+
+def test_kinds_are_never_mixed_up(items):
+    from dataclasses import replace
+
+    shoes = next(item for item in items if item.item_id == "white_m")
+    names = {
+        "loafer": "Giày Moca nam",
+        "heel": "Giày cao gót mũi nhọn",
+        "unclear": "Giày nữ đai khóa",
+    }
+    stock = [
+        replace(shoes, item_id=key, store={**shoes.store, "title_vi": title})
+        for key, title in names.items()
+    ]
+    assert _ids(stock, category="shoes", kind="loafers") == ["loafer"]
+    assert _ids(stock, category="shoes", kind="heels") == ["heel"]
+    assert sorted(_ids(stock, category="shoes")) == ["heel", "loafer", "unclear"]
+    assert match_catalog(stock, PieceQuery("shoes", kind="boots")).emptied_by == "kind"

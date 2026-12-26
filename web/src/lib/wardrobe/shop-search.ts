@@ -1,6 +1,6 @@
 /** Asks the server for real items like a piece the closet is missing (`POST /api/catalog/match`). */
 import { API_URL } from "../api";
-import { isSandal, isSkirt, UNKNOWN_COLOR } from "./attributes";
+import { isSandal, isSkirt, searchKind, UNKNOWN_COLOR } from "./attributes";
 import { FORMALITIES, WARMTHS, type Formality, type Piece, type Warmth } from "./types";
 
 export const SHOP_GENDERS = ["women", "men", "unisex", "kid"] as const;
@@ -30,7 +30,7 @@ export function readShopper(saved: string | null): Shopper {
 export const canSearch = (piece: Piece) => piece.category !== "accessory" || piece.kind === "bag";
 
 export type ShopQuery = {
-  category: string; color_hex?: string; formality: Formality; warmth?: Warmth; wearable_open?: boolean; short?: boolean; skirt?: boolean; sandal?: boolean;
+  category: string; color_hex?: string; formality: Formality; warmth?: Warmth; wearable_open?: boolean; short?: boolean; skirt?: boolean; sandal?: boolean; kind?: string;
   gender?: ShopGender; price_max?: number; height_cm?: number; weight_kg?: number; limit: number;
 };
 
@@ -46,6 +46,7 @@ export function shopQuery(piece: Piece, shopper: Shopper): ShopQuery {
     short: category === "bottom" ? piece.short : undefined,
     skirt: category === "bottom" ? isSkirt(piece.name) : undefined,
     sandal: category === "shoes" ? isSandal(piece.name) : undefined,
+    kind: searchKind(piece.name, category),
     gender: shopper.gender, price_max: shopper.priceMax, height_cm: shopper.heightCm, weight_kg: shopper.weightKg, limit: FINDS_SHOWN,
   };
 }

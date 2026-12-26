@@ -27,7 +27,8 @@ def test_same_answers_as_the_website(example):
         "warmth": found.warmth,
         "wearableOpen": found.wearable_open,
         "short": found.short,
-    } == {key: example[key] for key in ("colorHex", "formality", "warmth", "wearableOpen", "short")}
+        "kind": found.kind,
+    } == {key: value for key, value in example.items() if key not in ("category", "name", "color")}
 
 
 def _item(title: str, category: str = "top", **kwargs) -> ItemRecord:

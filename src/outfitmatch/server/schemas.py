@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # These mirror vocab.py (checked by tests).
 Gender = Literal["men", "women", "unisex", "kid"]
@@ -134,11 +134,22 @@ class CatalogMatchRequestDTO(BaseModel):
     short: bool | None = Field(default=None, description="Ends above the knee")
     skirt: bool | None = None
     sandal: bool | None = None
+    kind: str | None = Field(default=None, description="blazer, knitwear, loafers, heels, ...")
     gender: Gender | None = None
     price_max: int | None = Field(default=None, gt=0)
     height_cm: int | None = Field(default=None, ge=80, le=250)
     weight_kg: int | None = Field(default=None, ge=20, le=300)
     limit: int = Field(default=12, ge=1, le=24)
+
+    @field_validator("kind")
+    @classmethod
+    def _known_kind(cls, value: str | None) -> str | None:
+        """Free text is refused, so an item's name cannot be sent by mistake."""
+        from outfitmatch.kb.wardrobe_adapter import SEARCH_KINDS
+
+        if value is not None and value not in SEARCH_KINDS:
+            raise ValueError("unknown kind")
+        return value
 
 
 class CatalogItemDTO(BaseModel):

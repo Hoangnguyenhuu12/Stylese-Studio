@@ -49,6 +49,23 @@
     ["kaki|khaki|chino|chinos","#b9a37d"],
     ["da bò","#9a673d"]
   ],
+  "kinds": {
+    "outerwear": [
+      ["blazer","blazer|vest|suit|suits|com lê|comple|tuxedo"],
+      ["sweatshirt","hoodie|hoodies|sweatshirt|áo nỉ|bộ nỉ"],
+      ["knitwear","len|cardigan|gile|ghi lê|sweater|knit|dệt kim"],
+      ["jacket",""]
+    ],
+    "shoes": [
+      ["heels","cao gót|gót nhọn|gót vuông|gót kim|heels|heel|pumps|stiletto"],
+      ["boots","boot|boots|bốt|chelsea"],
+      ["loafers","loafer|loafers|giày lười|moca|mocasin|moccasin|mocassin|slip on|slipon"],
+      ["mules","mule|mules|sục|clog|clogs"],
+      ["flats","búp bê|ballet|flats"],
+      ["sneakers","sneaker|sneakers|giày vải|canvas|pickleball|tennis|jogging|chạy|bóng chuyền|cầu lông|thể thao|tập gym|gym|yoga|chạy bộ|đá bóng|bóng đá|bóng rổ|training|running|sport|sports|workout|jersey|athletic"],
+      ["dress-shoes","giày tây|oxford|derby|monkstrap|monkstraps|giày da"]
+    ]
+  },
   "top": [
     ["thể thao|tập gym|gym|yoga|chạy bộ|đá bóng|bóng đá|bóng rổ|training|running|sport|sports|workout|jersey|athletic","athletic","light"],
     ["hoodie|hoodies|nỉ|sweatshirt","casual","medium"],

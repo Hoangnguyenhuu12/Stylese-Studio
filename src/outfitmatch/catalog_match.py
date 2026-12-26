@@ -38,6 +38,7 @@ class PieceQuery:
     short: bool | None = None
     skirt: bool | None = None
     sandal: bool | None = None
+    kind: str | None = None  # one of SEARCH_KINDS
     gender: str | None = None
     price_max: int | None = None
 
@@ -151,6 +152,7 @@ def _same_kind(found: WardrobeAttributes, query: PieceQuery) -> bool:
         (query.short, found.short),
         (query.skirt, found.skirt),
         (query.sandal, found.sandal),
+        (query.kind, found.kind),
     )
     return all(wanted is None or wanted == actual for wanted, actual in pairs)
 

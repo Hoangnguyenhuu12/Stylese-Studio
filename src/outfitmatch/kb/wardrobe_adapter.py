@@ -22,6 +22,8 @@ from outfitmatch.vocab import WARMTH
 _RULES: dict[str, Any] = json.loads(
     Path(__file__).with_name("wardrobe_rules.json").read_text(encoding="utf-8")
 )
+#: Kinds a search never mixes up, such as blazers and sweaters.
+SEARCH_KINDS = frozenset(kind for rows in _RULES["kinds"].values() for kind, _ in rows)
 #: The closet keeps bags with the accessories.
 _CLOSET_CATEGORY = {"bag": "accessory"}
 _HEX = re.compile(r"#[0-9a-f]{6}(?![0-9a-f])", re.IGNORECASE)
@@ -41,6 +43,7 @@ class WardrobeAttributes:
     short: bool  # shorts and other bottoms that end above the knee
     skirt: bool
     sandal: bool
+    kind: str | None  # one of SEARCH_KINDS; None when the name does not say
 
 
 # ---------- finding Vietnamese and English words ----------
@@ -165,6 +168,11 @@ def _guess_type(name: _Words, category: str) -> tuple[str, int]:
     return formality, max(0, min(len(WARMTH) - 1, warmth))
 
 
+def _search_kind(name: _Words, category: str) -> str | None:
+    rows = _RULES["kinds"].get(category, [])
+    return next((kind for kind, names in rows if not names or _has(name, names)), None)
+
+
 @lru_cache(maxsize=16384)
 def describe(
     category: str,
@@ -193,6 +201,7 @@ def describe(
         short=closet_category == "bottom" and _has(name, _RULES["short"]),
         skirt=closet_category == "bottom" and _has(name, _RULES["skirt"]),
         sandal=closet_category == "shoes" and _has(name, _RULES["sandal"]),
+        kind=_search_kind(name, closet_category),
     )
 
 
@@ -212,6 +221,7 @@ def wardrobe_dict(item: ItemRecord) -> dict[str, Any]:
     found = to_wardrobe(item)
     fields = asdict(found)
     colors = fields.pop("colors")
+    del fields["kind"]  # only for searching
     return {**fields, "color_hex": colors[0] if colors else None}
 
 

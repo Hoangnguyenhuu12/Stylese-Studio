@@ -206,16 +206,43 @@ const SHORT = "short|shorts|quần ngắn|quần cộc|đùi|soóc|sooc|lửng|n
 /** Kept apart in a catalog search: a skirt is no answer to trousers, nor sandals to sneakers. */
 const SKIRT = "váy|skirt|skirts";
 const SANDAL = "sandal|sandals|xăng đan|dép|guốc|slides|flip flops";
+/**
+ * Kinds a catalog search never mixes up: a sweater is no answer to a blazer, nor heels to loafers.
+ * First match wins. An empty list takes whatever is left; without one the kind stays unknown.
+ * Only for searching: this is not the item subtype vocabulary, which has not been agreed on.
+ */
+const SEARCH_KINDS: Partial<Record<ClosetCategory, [kind: string, names: string][]>> = {
+  outerwear: [
+    ["blazer", "blazer|vest|suit|suits|com lê|comple|tuxedo"],
+    ["sweatshirt", "hoodie|hoodies|sweatshirt|áo nỉ|bộ nỉ"],
+    ["knitwear", "len|cardigan|gile|ghi lê|sweater|knit|dệt kim"],
+    ["jacket", ""],
+  ],
+  shoes: [
+    ["heels", "cao gót|gót nhọn|gót vuông|gót kim|heels|heel|pumps|stiletto"],
+    ["boots", "boot|boots|bốt|chelsea"],
+    ["loafers", "loafer|loafers|giày lười|moca|mocasin|moccasin|mocassin|slip on|slipon"],
+    ["mules", "mule|mules|sục|clog|clogs"],
+    ["flats", "búp bê|ballet|flats"],
+    ["sneakers", "sneaker|sneakers|giày vải|canvas|pickleball|tennis|jogging|chạy|bóng chuyền|cầu lông|" + SPORT],
+    ["dress-shoes", "giày tây|oxford|derby|monkstrap|monkstraps|giày da"],
+  ],
+};
 const THIN = "mỏng|thin|lightweight";
 const THICK = "=dày|lót lông|lót nỉ|thick|fleece";
 /**
  * The word lists the server needs to read catalog items the same way. `rules-export.test.ts` keeps
  * `src/outfitmatch/kb/wardrobe_rules.json` equal to them.
  */
-export const WORD_LISTS = { denim: DENIM, darker: DARKER, lighter: LIGHTER, opens: OPENS, short: SHORT, skirt: SKIRT, sandal: SANDAL, thin: THIN, thick: THICK, colors: COLORS, fabricColors: FABRIC_COLORS, types: RULES };
+export const WORD_LISTS = { denim: DENIM, darker: DARKER, lighter: LIGHTER, opens: OPENS, short: SHORT, skirt: SKIRT, sandal: SANDAL, thin: THIN, thick: THICK, colors: COLORS, fabricColors: FABRIC_COLORS, types: RULES, kinds: SEARCH_KINDS };
 
 export const isSkirt = (name: string) => has(read(name), SKIRT);
 export const isSandal = (name: string) => has(read(name), SANDAL);
+/** Which of `KINDS` a name belongs to, or undefined when it does not say. */
+export function searchKind(name: string, category: ClosetCategory): string | undefined {
+  const text = read(name);
+  return SEARCH_KINDS[category]?.find(([, names]) => !names || has(text, names))?.[0];
+}
 const canOpen = (name: Words) => has(name, OPENS) || (has(name, "shirt") && !has(name, "t shirt"));
 
 export function guessAttributes(item: Described): GuessedAttributes {
